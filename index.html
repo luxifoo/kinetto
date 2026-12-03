@@ -181,14 +181,14 @@
         let latestCheckedUsername = '';
 
         function sanitizeUsername(raw) {
-            return raw.replace(/[^a-zA-Z0-9_.]/g, '').slice(0, 15);
+            return raw.replace(/[^a-zA-Z0-9_.-]/g, '').slice(0, 15);
         }
 
         function updateSignupButtonState() {
             const usernameVal = signupUsernameInput.value.trim();
             const displayVal = signupDisplayNameInput.value.trim();
             const passwordVal = signupPasswordInput.value;
-            const validUsername = /^[a-zA-Z0-9_.]{1,15}$/.test(usernameVal);
+            const validUsername = /^[a-zA-Z0-9_.-]{1,15}$/.test(usernameVal);
 
             signupSubmit.disabled = !(validUsername && isUsernameAvailable && displayVal.length > 0 && passwordVal.length > 0);
         }
@@ -196,7 +196,7 @@
         function updateLoginButtonState() {
             const usernameVal = loginUsernameInput.value.trim();
             const passwordVal = loginPasswordInput.value;
-            const validUsername = /^[a-zA-Z0-9_.]{1,15}$/.test(usernameVal);
+            const validUsername = /^[a-zA-Z0-9_.-]{1,15}$/.test(usernameVal);
 
             loginSubmit.disabled = !(validUsername && passwordVal.length > 0);
         }
