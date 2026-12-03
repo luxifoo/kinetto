@@ -44,7 +44,6 @@
     </style>
 </head>
 <body class="min-h-screen w-full m-0 p-0 grid grid-cols-1 md:grid-cols-2 overflow-x-hidden">
-    <!-- Full-screen white splash overlay with small dark green diamond logo -->
     <div id="splash-screen" class="fixed inset-0 z-50 bg-white flex items-center justify-center">
         <svg class="w-10 h-10" viewBox="0 0 32 32" aria-label="Kinetto">
             <polygon points="16,2 30,16 16,30 2,16" fill="#2f6327"/>
@@ -61,7 +60,7 @@
                     <h2 class="text-base font-bold text-gray-800 mb-3">Join Kinetto today.</h2>
                     <form id="signup-form" class="flex flex-col gap-3">
                         <div>
-                            <input id="signup-username" type="text" placeholder="Username" maxlength="20" autocomplete="off" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-[#4c9641]">
+                            <input id="signup-username" type="text" placeholder="Username" maxlength="15" autocomplete="off" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-[#4c9641]">
                             <p id="username-status" class="hidden text-xs mt-1"></p>
                         </div>
                         <input id="signup-display-name" type="text" placeholder="Display name" maxlength="50" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-[#4c9641]">
@@ -81,7 +80,7 @@
                     <h1 class="text-2xl sm:text-[26px] font-bold text-gray-900 leading-tight mb-2">Welcome back to Kinetto</h1>
                     <h2 class="text-base font-bold text-gray-800 mb-4">It's good to see you back</h2>
                     <form id="login-form" class="flex flex-col gap-3">
-                        <input id="login-username" type="text" placeholder="Username" maxlength="20" autocomplete="off" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-[#4c9641]">
+                        <input id="login-username" type="text" placeholder="Username" maxlength="15" autocomplete="off" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-[#4c9641]">
                         <input id="login-password" type="password" placeholder="Password" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-[#4c9641]">
                         <div id="login-btn-wrap" class="mt-1">
                             <button id="login-submit" type="submit" disabled class="w-full py-2 rounded kinetto-btn border border-[#3d7a34] text-white text-sm font-bold cursor-pointer">Log in</button>
@@ -96,7 +95,6 @@
             </div>
         </div>
 
-        <!-- Left side footer -->
         <footer class="w-full pt-6 text-center">
             <nav class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-gray-400">
                 <a href="https://kinetto.net/about" class="hover:underline">About</a>
@@ -163,7 +161,6 @@
         const loginError = document.getElementById('login-error');
         const splashScreen = document.getElementById('splash-screen');
 
-        // Hide splash screen instantly once page assets finish loading (capped at 2s)
         function hideSplash() {
             if (!splashScreen || splashScreen.dataset.hidden) return;
             splashScreen.dataset.hidden = 'true';
@@ -183,16 +180,15 @@
         let checkDebounceTimer = null;
         let latestCheckedUsername = '';
 
-        // Strip any characters other than letters, numbers, and underscores
         function sanitizeUsername(raw) {
-            return raw.replace(/[^a-zA-Z0-9_]/g, '');
+            return raw.replace(/[^a-zA-Z0-9_.]/g, '').slice(0, 15);
         }
 
         function updateSignupButtonState() {
             const usernameVal = signupUsernameInput.value.trim();
             const displayVal = signupDisplayNameInput.value.trim();
             const passwordVal = signupPasswordInput.value;
-            const validUsername = /^[a-zA-Z0-9_]{1,20}$/.test(usernameVal);
+            const validUsername = /^[a-zA-Z0-9_.]{1,15}$/.test(usernameVal);
 
             signupSubmit.disabled = !(validUsername && isUsernameAvailable && displayVal.length > 0 && passwordVal.length > 0);
         }
@@ -200,7 +196,7 @@
         function updateLoginButtonState() {
             const usernameVal = loginUsernameInput.value.trim();
             const passwordVal = loginPasswordInput.value;
-            const validUsername = /^[a-zA-Z0-9_]{1,20}$/.test(usernameVal);
+            const validUsername = /^[a-zA-Z0-9_.]{1,15}$/.test(usernameVal);
 
             loginSubmit.disabled = !(validUsername && passwordVal.length > 0);
         }
@@ -235,7 +231,7 @@
                 }
             } catch (err) {
                 if (latestCheckedUsername !== usernameLower) return;
-                // Allow submit attempt if check fails transiently; submit handler still verifies
+
                 isUsernameAvailable = true;
                 setUsernameStatus('', '');
             }
@@ -356,7 +352,6 @@
                     created_at: new Date().toISOString()
                 }));
 
-                // Persist logged-in session and redirect to /home
                 localStorage.setItem('kinetto_user', JSON.stringify({
                     username,
                     display_name: displayName
@@ -397,7 +392,6 @@
                     showError(loginError, 'Incorrect password.');
                     return;
                 }
-
                 localStorage.setItem('kinetto_user', JSON.stringify({
                     username: profile.username || username,
                     display_name: profile.display_name || username
