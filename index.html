@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kinetto</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,2 30,16 16,30 2,16' fill='%232f6327'/%3E%3C/svg%3E">
+    <script>
+        try {
+            if (localStorage.getItem('kinetto_user')) {
+                window.location.replace('/home');
+            }
+        } catch (e) {}
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/css/materialdesignicons.min.css">
+    <style>
+        .kinetto-logo {
+            background-color: #2f6327;
+            -webkit-mask-image: url('https://kinetto.haladaze.org/logo.png');
+            mask-image: url('https://kinetto.haladaze.org/logo.png');
+            -webkit-mask-size: contain;
+            mask-size: contain;
+            -webkit-mask-repeat: no-repeat;
+            mask-repeat: no-repeat;
+            -webkit-mask-position: left center;
+            mask-position: left center;
+        }
+        .kinetto-btn {
+            background-color: #4c9641;
+            box-shadow: inset 0 1px 0 rgba(164, 224, 152, 0.75);
+        }
+        .kinetto-btn:active {
+            background-color: #3f7e35;
+            box-shadow: inset 0 1px 0 rgba(132, 198, 120, 0.65);
+        }
+        .kinetto-btn:disabled {
+            background-color: #d1d5db;
+            border-color: #cbd5e1;
+            color: #9ca3af;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body class="min-h-screen w-full m-0 p-0 grid grid-cols-1 md:grid-cols-2 overflow-x-hidden">
+    <!-- Full-screen white splash overlay with small dark green diamond logo -->
+    <div id="splash-screen" class="fixed inset-0 z-50 bg-white flex items-center justify-center">
+        <svg class="w-10 h-10" viewBox="0 0 32 32" aria-label="Kinetto">
+            <polygon points="16,2 30,16 16,30 2,16" fill="#2f6327"/>
+        </svg>
+    </div>
+
+    <div class="relative z-10 bg-white min-h-[50vh] md:min-h-screen w-full flex flex-col justify-between p-8 sm:p-12" style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;">
+        <div class="flex-1 flex items-center justify-center w-full">
+            <div class="w-full max-w-sm">
+                <div class="kinetto-logo w-36 h-10 mb-5"></div>
+
+                <div id="signup-view">
+                    <h1 class="text-2xl sm:text-[26px] font-bold text-gray-900 leading-tight mb-5">See what's happening with the world right now.</h1>
+                    <h2 class="text-base font-bold text-gray-800 mb-3">Join Kinetto today.</h2>
+                    <form id="signup-form" class="flex flex-col gap-3">
+                        <div>
+                            <input id="signup-username" type="text" placeholder="Username" maxlength="20" autocomplete="off" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-[#4c9641]">
+                            <p id="username-status" class="hidden text-xs mt-1"></p>
+                        </div>
+                        <input id="signup-display-name" type="text" placeholder="Display name" maxlength="50" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-[#4c9641]">
+                        <input id="signup-password" type="password" placeholder="Password" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-[#4c9641]">
+                        <div id="signup-btn-wrap" class="mt-1">
+                            <button id="signup-submit" type="submit" disabled class="w-full py-2 rounded kinetto-btn border border-[#3d7a34] text-white text-sm font-bold cursor-pointer">Sign up</button>
+                            <div id="signup-spinner" class="hidden w-full py-2 flex items-center justify-center">
+                                <span class="mdi mdi-loading mdi-spin text-2xl text-[#4c9641]"></span>
+                            </div>
+                        </div>
+                        <p id="signup-error" class="hidden text-xs text-red-600"></p>
+                    </form>
+                    <p class="text-xs text-gray-500 mt-4">Have an account? <button type="button" id="to-login" class="text-[#4c9641] hover:underline font-medium cursor-pointer">Log in.</button></p>
+                </div>
+
+                <div id="login-view" class="hidden">
+                    <h1 class="text-2xl sm:text-[26px] font-bold text-gray-900 leading-tight mb-2">Welcome back to Kinetto</h1>
+                    <h2 class="text-base font-bold text-gray-800 mb-4">It's good to see you back</h2>
+                    <form id="login-form" class="flex flex-col gap-3">
+                        <input id="login-username" type="text" placeholder="Username" maxlength="20" autocomplete="off" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-[#4c9641]">
+                        <input id="login-password" type="password" placeholder="Password" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-[#4c9641]">
+                        <div id="login-btn-wrap" class="mt-1">
+                            <button id="login-submit" type="submit" disabled class="w-full py-2 rounded kinetto-btn border border-[#3d7a34] text-white text-sm font-bold cursor-pointer">Log in</button>
+                            <div id="login-spinner" class="hidden w-full py-2 flex items-center justify-center">
+                                <span class="mdi mdi-loading mdi-spin text-2xl text-[#4c9641]"></span>
+                            </div>
+                        </div>
+                        <p id="login-error" class="hidden text-xs text-red-600"></p>
+                    </form>
+                    <p class="text-xs text-gray-500 mt-4">Don't have an account? <button type="button" id="to-signup" class="text-[#4c9641] hover:underline font-medium cursor-pointer">Sign up.</button></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Left side footer -->
+        <footer class="w-full pt-6 text-center">
+            <nav class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-gray-400">
+                <a href="https://kinetto.net/about" class="hover:underline">About</a>
+                <a href="https://kinetto.net/terms" class="hover:underline">Terms of Service</a>
+                <a href="https://kinetto.net/privacy" class="hover:underline">Privacy Policy</a>
+                <a href="https://blog.kinetto.net" class="hover:underline">Blog</a>
+                <a href="https://kinetto.net/api" class="hover:underline">Developers</a>
+                <span>&copy; 2026 Kinett</span>
+            </nav>
+        </footer>
+    </div>
+
+    <div class="relative z-0 bg-[#4c9641] min-h-[50vh] md:min-h-screen w-full overflow-hidden flex items-center justify-center">
+        <div class="w-[85vw] h-[85vw] md:w-[65vw] md:h-[65vw] bg-[#2f6327] rotate-[58deg] -translate-x-[50%] shrink-0 absolute left-0"></div>
+        <div class="relative z-10 flex flex-col gap-6 px-8 text-white font-normal text-lg sm:text-xl" style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;">
+            <div class="flex items-center gap-3">
+                <span class="mdi mdi-pencil text-2xl"></span>
+                <span>Post what's on your mind.</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="mdi mdi-account-multiple text-2xl"></span>
+                <span>Follow your friends.</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="mdi mdi-magnify text-2xl"></span>
+                <span>View your interests.</span>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBmam_IOOEn_EPbjcZBc9xBVsbHlyVMv-I",
+            authDomain: "kinettonet.firebaseapp.com",
+            projectId: "kinettonet",
+            storageBucket: "kinettonet.firebasestorage.app",
+            messagingSenderId: "746749263299",
+            appId: "1:746749263299:web:831a9e3a51af54e5d1d176",
+            measurementId: "G-BG0E01EXR1"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const appId = "kinettonet";
+
+        const signupView = document.getElementById('signup-view');
+        const loginView = document.getElementById('login-view');
+        const signupForm = document.getElementById('signup-form');
+        const loginForm = document.getElementById('login-form');
+        const signupUsernameInput = document.getElementById('signup-username');
+        const signupDisplayNameInput = document.getElementById('signup-display-name');
+        const signupPasswordInput = document.getElementById('signup-password');
+        const loginUsernameInput = document.getElementById('login-username');
+        const loginPasswordInput = document.getElementById('login-password');
+        const usernameStatus = document.getElementById('username-status');
+        const signupSubmit = document.getElementById('signup-submit');
+        const signupSpinner = document.getElementById('signup-spinner');
+        const loginSubmit = document.getElementById('login-submit');
+        const loginSpinner = document.getElementById('login-spinner');
+        const signupError = document.getElementById('signup-error');
+        const loginError = document.getElementById('login-error');
+        const splashScreen = document.getElementById('splash-screen');
+
+        // Hide splash screen instantly once page assets finish loading (capped at 2s)
+        function hideSplash() {
+            if (!splashScreen || splashScreen.dataset.hidden) return;
+            splashScreen.dataset.hidden = 'true';
+            splashScreen.remove();
+        }
+        if (document.readyState === 'complete') {
+            hideSplash();
+        } else {
+            const splashMaxTimer = setTimeout(hideSplash, 2000);
+            window.addEventListener('load', () => {
+                clearTimeout(splashMaxTimer);
+                hideSplash();
+            }, { once: true });
+        }
+
+        let isUsernameAvailable = false;
+        let checkDebounceTimer = null;
+        let latestCheckedUsername = '';
+
+        // Strip any characters other than letters, numbers, and underscores
+        function sanitizeUsername(raw) {
+            return raw.replace(/[^a-zA-Z0-9_]/g, '');
+        }
+
+        function updateSignupButtonState() {
+            const usernameVal = signupUsernameInput.value.trim();
+            const displayVal = signupDisplayNameInput.value.trim();
+            const passwordVal = signupPasswordInput.value;
+            const validUsername = /^[a-zA-Z0-9_]{1,20}$/.test(usernameVal);
+
+            signupSubmit.disabled = !(validUsername && isUsernameAvailable && displayVal.length > 0 && passwordVal.length > 0);
+        }
+
+        function updateLoginButtonState() {
+            const usernameVal = loginUsernameInput.value.trim();
+            const passwordVal = loginPasswordInput.value;
+            const validUsername = /^[a-zA-Z0-9_]{1,20}$/.test(usernameVal);
+
+            loginSubmit.disabled = !(validUsername && passwordVal.length > 0);
+        }
+
+        function setUsernameStatus(type, text) {
+            if (!text) {
+                usernameStatus.textContent = '';
+                usernameStatus.className = 'hidden text-xs mt-1';
+                return;
+            }
+            usernameStatus.textContent = text;
+            const colorClass =
+                type === 'available' ? 'text-[#4c9641]' :
+                type === 'taken' ? 'text-red-600' :
+                'text-gray-400';
+            usernameStatus.className = `text-xs mt-1 ${colorClass}`;
+        }
+
+        async function checkUsernameAvailability(usernameLower) {
+            latestCheckedUsername = usernameLower;
+            setUsernameStatus('checking', 'Checking availability...');
+            try {
+                const snap = await withTimeout(getDoc(getProfileDocRef(usernameLower)), 5000);
+                if (latestCheckedUsername !== usernameLower) return;
+
+                if (snap.exists()) {
+                    isUsernameAvailable = false;
+                    setUsernameStatus('taken', 'That username is already taken.');
+                } else {
+                    isUsernameAvailable = true;
+                    setUsernameStatus('available', 'Username is available.');
+                }
+            } catch (err) {
+                if (latestCheckedUsername !== usernameLower) return;
+                // Allow submit attempt if check fails transiently; submit handler still verifies
+                isUsernameAvailable = true;
+                setUsernameStatus('', '');
+            }
+            updateSignupButtonState();
+        }
+
+        signupUsernameInput.addEventListener('input', () => {
+            const cleaned = sanitizeUsername(signupUsernameInput.value);
+            if (signupUsernameInput.value !== cleaned) {
+                signupUsernameInput.value = cleaned;
+            }
+
+            isUsernameAvailable = false;
+            updateSignupButtonState();
+            clearTimeout(checkDebounceTimer);
+
+            const usernameLower = cleaned.toLowerCase();
+            if (!usernameLower) {
+                latestCheckedUsername = '';
+                setUsernameStatus('', '');
+                return;
+            }
+
+            checkDebounceTimer = setTimeout(() => {
+                checkUsernameAvailability(usernameLower);
+            }, 350);
+        });
+
+        signupDisplayNameInput.addEventListener('input', updateSignupButtonState);
+        signupPasswordInput.addEventListener('input', updateSignupButtonState);
+
+        loginUsernameInput.addEventListener('input', () => {
+            const cleaned = sanitizeUsername(loginUsernameInput.value);
+            if (loginUsernameInput.value !== cleaned) {
+                loginUsernameInput.value = cleaned;
+            }
+            updateLoginButtonState();
+        });
+        loginPasswordInput.addEventListener('input', updateLoginButtonState);
+
+        function setLoading(mode, isLoading) {
+            if (mode === 'signup') {
+                signupSubmit.classList.toggle('hidden', isLoading);
+                signupSpinner.classList.toggle('hidden', !isLoading);
+            } else {
+                loginSubmit.classList.toggle('hidden', isLoading);
+                loginSpinner.classList.toggle('hidden', !isLoading);
+            }
+        }
+
+        function showError(target, msg) {
+            target.textContent = msg;
+            target.classList.remove('hidden');
+        }
+
+        function clearError(target) {
+            target.textContent = '';
+            target.classList.add('hidden');
+        }
+
+        function getProfileDocRef(username) {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'profiles', username);
+        }
+
+        function withTimeout(promise, ms = 8000) {
+            return Promise.race([
+                promise,
+                new Promise((_, reject) =>
+                    setTimeout(() => reject(new Error('Firestore request timed out. Check your Firestore database & rules in Firebase Console.')), ms)
+                )
+            ]);
+        }
+
+        document.getElementById('to-login').addEventListener('click', () => {
+            clearError(signupError);
+            signupView.classList.add('hidden');
+            loginView.classList.remove('hidden');
+            updateLoginButtonState();
+        });
+
+        document.getElementById('to-signup').addEventListener('click', () => {
+            clearError(loginError);
+            loginView.classList.add('hidden');
+            signupView.classList.remove('hidden');
+            updateSignupButtonState();
+        });
+
+        signupForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            clearError(signupError);
+
+            const username = sanitizeUsername(signupUsernameInput.value).toLowerCase();
+            const displayName = signupDisplayNameInput.value.trim();
+            const password = signupPasswordInput.value;
+
+            if (!username || !displayName || !password) {
+                showError(signupError, 'Please fill out all fields.');
+                return;
+            }
+
+            setLoading('signup', true);
+            try {
+                const profileRef = getProfileDocRef(username);
+                const existingSnap = await withTimeout(getDoc(profileRef));
+
+                if (existingSnap.exists()) {
+                    isUsernameAvailable = false;
+                    setUsernameStatus('taken', 'That username is already taken.');
+                    updateSignupButtonState();
+                    showError(signupError, 'That username is already taken.');
+                    return;
+                }
+
+                await withTimeout(setDoc(profileRef, {
+                    username,
+                    display_name: displayName,
+                    password,
+                    created_at: new Date().toISOString()
+                }));
+
+                // Persist logged-in session and redirect to /home
+                localStorage.setItem('kinetto_user', JSON.stringify({
+                    username,
+                    display_name: displayName
+                }));
+                window.location.replace('/home');
+            } catch (err) {
+                console.error('Signup error:', err);
+                showError(signupError, err.message || 'Something went wrong.');
+            } finally {
+                setLoading('signup', false);
+            }
+        });
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            clearError(loginError);
+
+            const username = sanitizeUsername(loginUsernameInput.value).toLowerCase();
+            const password = loginPasswordInput.value;
+
+            if (!username || !password) {
+                showError(loginError, 'Please fill out all fields.');
+                return;
+            }
+
+            setLoading('login', true);
+            try {
+                const profileRef = getProfileDocRef(username);
+                const snap = await withTimeout(getDoc(profileRef));
+
+                if (!snap.exists()) {
+                    showError(loginError, 'Account not found.');
+                    return;
+                }
+
+                const profile = snap.data();
+                if (profile.password !== password) {
+                    showError(loginError, 'Incorrect password.');
+                    return;
+                }
+
+                localStorage.setItem('kinetto_user', JSON.stringify({
+                    username: profile.username || username,
+                    display_name: profile.display_name || username
+                }));
+                window.location.replace('/home');
+            } catch (err) {
+                console.error('Login error:', err);
+                showError(loginError, err.message || 'Something went wrong.');
+            } finally {
+                setLoading('login', false);
+            }
+        });
+    </script>
+</body>
+</html>
