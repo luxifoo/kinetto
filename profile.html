@@ -695,6 +695,9 @@
             const pathMatch = decodeURIComponent(window.location.pathname).match(/^\/@([a-zA-Z0-9_.-]+)/);
             if (pathMatch && pathMatch[1]) return pathMatch[1].toLowerCase();
             const params = new URLSearchParams(window.location.search);
+            const qPath = params.get('p') || params.get('path') || '';
+            const qPathMatch = decodeURIComponent(qPath).match(/^\/?@([a-zA-Z0-9_.-]+)/);
+            if (qPathMatch && qPathMatch[1]) return qPathMatch[1].toLowerCase();
             const qUser = params.get('u') || params.get('user');
             if (qUser) return qUser.replace(/^@/, '').toLowerCase();
             return activeHandle.toLowerCase();
