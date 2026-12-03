@@ -1,0 +1,1732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kinetto | Home</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,2 30,16 16,30 2,16' fill='%232f6327'/%3E%3C/svg%3E">
+    <script>
+        try {
+            if (!localStorage.getItem('kinetto_user')) {
+                window.location.replace('/');
+            }
+        } catch (e) {}
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/css/materialdesignicons.min.css">
+    <style>
+        @keyframes searchPhysicalSlide {
+            from {
+                transform: scaleY(0);
+            }
+            to {
+                transform: scaleY(1);
+            }
+        }
+        .search-physical-slide {
+            transform-origin: top center;
+            animation: searchPhysicalSlide 0.14s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        }
+        @keyframes topBarSlide {
+            0% {
+                transform: translateX(-100%);
+            }
+            100% {
+                transform: translateX(350%);
+            }
+        }
+        .top-loading-bar {
+            animation: topBarSlide 1.1s linear infinite;
+        }
+    </style>
+</head>
+<body class="bg-[#f5f8fa] min-h-screen w-full m-0 p-0 font-sans">
+    <div id="splash-screen" class="fixed inset-0 z-50 bg-white flex items-center justify-center">
+        <svg class="w-10 h-10" viewBox="0 0 32 32" aria-label="Kinetto">
+            <polygon points="16,2 30,16 16,30 2,16" fill="#2f6327"/>
+        </svg>
+    </div>
+
+    <svg class="hidden" aria-hidden="true">
+        <defs>
+            <filter id="logo-inset-shadow" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+                <feOffset dx="0" dy="1.8" in="SourceAlpha" result="shadowOffset"/>
+                <feGaussianBlur stdDeviation="1.3" in="shadowOffset" result="shadowBlur"/>
+                <feComposite operator="out" in="SourceAlpha" in2="shadowBlur" result="innerShadowMask"/>
+                <feFlood flood-color="#071a04" flood-opacity="0.85" result="shadowColor"/>
+                <feComposite operator="in" in="shadowColor" in2="innerShadowMask" result="innerShadow"/>
+                <feOffset dx="0" dy="-1" in="SourceAlpha" result="highlightOffset"/>
+                <feGaussianBlur stdDeviation="0.6" in="highlightOffset" result="highlightBlur"/>
+                <feComposite operator="out" in="SourceAlpha" in2="highlightBlur" result="innerHighlightMask"/>
+                <feFlood flood-color="#9be38f" flood-opacity="0.45" result="highlightColor"/>
+                <feComposite operator="in" in="highlightColor" in2="innerHighlightMask" result="innerHighlight"/>
+                <feMerge>
+                    <feMergeNode in="SourceGraphic"/>
+                    <feMergeNode in="innerHighlight"/>
+                    <feMergeNode in="innerShadow"/>
+                </feMerge>
+            </filter>
+        </defs>
+    </svg>
+
+    <header class="sticky top-0 z-30 w-full h-12 bg-[#57a34b] shadow-[inset_0_1px_0_rgba(164,224,152,0.55),0_2px_4px_rgba(0,0,0,0.16)] grid grid-cols-[auto_1fr_auto] items-center px-3 sm:px-5 gap-3">
+        <div class="flex items-center h-full shrink-0">
+            <a href="/home" class="shrink-0 flex items-center pr-3" style="filter: url(#logo-inset-shadow);">
+                <div 
+                    role="img" 
+                    aria-label="Kinetto Logo"
+                    class="h-8 w-28 sm:w-32 bg-[#1d4a16]"
+                    style="
+                        -webkit-mask-image: url('https://kinetto.haladaze.org/logo.png');
+                        mask-image: url('https://kinetto.haladaze.org/logo.png');
+                        -webkit-mask-size: contain;
+                        mask-size: contain;
+                        -webkit-mask-repeat: no-repeat;
+                        mask-repeat: no-repeat;
+                        -webkit-mask-position: left center;
+                        mask-position: left center;
+                    "
+                ></div>
+            </a>
+
+            <nav class="hidden md:flex items-center h-full">
+                <div class="h-full w-px bg-[#438239] border-r border-[#86cf7b]/60"></div>
+                <a href="/home" class="h-full px-3.5 flex items-center gap-1.5 text-white text-sm font-medium hover:bg-black/10 active:bg-black/15">
+                    <span class="mdi mdi-home text-lg leading-none"></span>
+                    <span>Home</span>
+                </a>
+                <div class="h-full w-px bg-[#438239] border-r border-[#86cf7b]/60"></div>
+                <a href="/notifications" class="h-full px-3.5 flex items-center gap-1.5 text-white text-sm font-medium hover:bg-black/10 active:bg-black/15">
+                    <span class="mdi mdi-bell text-lg leading-none"></span>
+                    <span>Notifications</span>
+                </a>
+                <div class="h-full w-px bg-[#438239] border-r border-[#86cf7b]/60"></div>
+                <a href="/messages" class="h-full px-3.5 flex items-center gap-1.5 text-white text-sm font-medium hover:bg-black/10 active:bg-black/15">
+                    <span class="mdi mdi-message text-lg leading-none"></span>
+                    <span>Messages</span>
+                </a>
+                <div class="h-full w-px bg-[#438239] border-r border-[#86cf7b]/60"></div>
+            </nav>
+        </div>
+
+        <div class="relative w-full max-w-xl justify-self-center px-1 sm:px-3" id="search-wrap">
+            <form id="search-form" action="/search" class="relative z-20 w-full h-8 flex items-stretch rounded overflow-hidden border border-[#3e7d34] bg-white shadow-[inset_0_1px_3px_rgba(0,0,0,0.28)]">
+                <input 
+                    id="search-input"
+                    type="text" 
+                    placeholder="Search" 
+                    aria-label="Search"
+                    autocomplete="off"
+                    class="w-full h-full px-2.5 text-sm text-gray-800 placeholder-gray-400 bg-transparent focus:outline-none"
+                >
+                <button 
+                    type="submit" 
+                    aria-label="Search"
+                    class="w-10 shrink-0 flex items-center justify-center bg-[#e5e5e5] hover:bg-[#eeeeee] active:bg-[#d6d6d6] shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] border-l border-[#b3b3b3] cursor-pointer"
+                >
+                    <span class="mdi mdi-magnify text-[#262626] text-lg leading-none"></span>
+                </button>
+            </form>
+
+            <div 
+                id="search-dropdown"
+                class="hidden overflow-hidden absolute left-1 right-1 sm:left-3 sm:right-3 top-full -mt-px bg-white border border-gray-300 shadow-lg z-10 text-xs text-gray-800"
+            >
+                <div id="search-header-label" class="px-3 py-2 font-bold text-gray-900 border-b border-gray-200 truncate"></div>
+                <div id="search-user-results" class="divide-y divide-gray-100"></div>
+                <button 
+                    id="search-all-btn"
+                    type="button"
+                    class="w-full text-left px-3 py-2 text-[#4c9641] font-medium border-t border-gray-200 hover:bg-[#4c9641] hover:text-white cursor-pointer truncate"
+                ></button>
+            </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 shrink-0">
+            <div class="relative" id="post-menu-wrap">
+                <button 
+                    id="post-btn"
+                    type="button"
+                    aria-expanded="false"
+                    class="h-8 px-3 rounded-[3px] flex items-center gap-1.5 text-xs font-bold text-white bg-[#4c9641] hover:bg-[#44883a] active:bg-[#3b7732] border border-[#2f6925] shadow-[inset_0_1px_0_rgba(164,224,152,0.75)] cursor-pointer"
+                >
+                    <span class="mdi mdi-pencil-plus text-base leading-none"></span>
+                    <span>Post</span>
+                </button>
+
+                <div 
+                    id="post-popover"
+                    class="hidden fixed sm:absolute right-2 sm:right-0 mt-2 w-[calc(100vw-1rem)] sm:w-80 bg-white rounded-[3px] shadow-lg z-40 text-xs text-gray-800"
+                >
+                    <div class="hidden sm:block absolute -top-[6px] right-5 w-3 h-3 bg-[#57a34b] rotate-45"></div>
+
+                    <div class="h-8 px-3 bg-[#57a34b] rounded-t-[2px] flex items-center justify-between text-white">
+                        <span class="w-5"></span>
+                        <span class="font-bold text-xs tracking-wide">New Post</span>
+                        <button 
+                            id="post-expand-btn"
+                            type="button"
+                            aria-label="Expand post box"
+                            class="w-5 h-5 flex items-center justify-center rounded-[2px] hover:bg-black/15 cursor-pointer"
+                        >
+                            <span class="mdi mdi-arrow-expand text-sm leading-none"></span>
+                        </button>
+                    </div>
+
+                    <div class="relative p-2.5">
+                        <div class="relative w-full min-h-[92px] bg-white">
+                            <div 
+                                id="post-highlight-layer"
+                                aria-hidden="true"
+                                class="pointer-events-none absolute inset-0 p-2 text-xs leading-relaxed whitespace-pre-wrap break-words text-transparent overflow-hidden"
+                            ></div>
+                            <textarea 
+                                id="post-textarea"
+                                rows="4"
+                                placeholder="What's happening?"
+                                class="relative z-10 w-full h-full min-h-[92px] p-2 text-xs leading-relaxed bg-transparent text-gray-800 caret-gray-900 placeholder-gray-400 resize-none focus:outline-none"
+                            ></textarea>
+                        </div>
+
+                        <div id="emoji-picker" class="hidden mt-2 bg-gray-50 p-2">
+                            <input 
+                                id="emoji-search"
+                                type="text"
+                                placeholder="Search emoji (:smile:)"
+                                class="w-full px-2 py-1 mb-1.5 text-[11px] bg-white rounded-[2px] focus:outline-none"
+                            >
+                            <div id="emoji-list" class="max-h-32 overflow-y-auto grid grid-cols-7 gap-1"></div>
+                        </div>
+
+                        <div id="post-media-preview" class="hidden mt-2 relative p-1.5 bg-gray-50">
+                            <button 
+                                id="remove-media-btn"
+                                type="button"
+                                aria-label="Remove media"
+                                class="absolute top-1 right-1 z-10 w-5 h-5 rounded-[2px] bg-black/70 text-white flex items-center justify-center hover:bg-black cursor-pointer"
+                            >
+                                <span class="mdi mdi-close text-xs leading-none"></span>
+                            </button>
+                            <div id="post-media-content"></div>
+                        </div>
+
+                        <div class="mt-2 pt-2 border-t border-gray-200 flex items-center justify-between">
+                            <div class="flex items-center gap-1">
+                                <button 
+                                    id="fmt-bold-btn"
+                                    type="button"
+                                    aria-label="Bold"
+                                    class="w-7 h-7 rounded-[3px] flex items-center justify-center text-gray-700 hover:bg-[#4c9641] hover:text-white cursor-pointer"
+                                >
+                                    <span class="mdi mdi-format-bold text-base leading-none"></span>
+                                </button>
+                                <button 
+                                    id="fmt-italic-btn"
+                                    type="button"
+                                    aria-label="Italic"
+                                    class="w-7 h-7 rounded-[3px] flex items-center justify-center text-gray-700 hover:bg-[#4c9641] hover:text-white cursor-pointer"
+                                >
+                                    <span class="mdi mdi-format-italic text-base leading-none"></span>
+                                </button>
+                                <button 
+                                    id="emoji-toggle-btn"
+                                    type="button"
+                                    aria-label="Emoji picker"
+                                    class="w-7 h-7 rounded-[3px] flex items-center justify-center text-gray-700 hover:bg-[#4c9641] hover:text-white cursor-pointer"
+                                >
+                                    <span class="mdi mdi-emoticon-outline text-base leading-none"></span>
+                                </button>
+                                <button 
+                                    id="media-add-btn"
+                                    type="button"
+                                    aria-label="Add image or video"
+                                    class="w-7 h-7 rounded-[3px] flex items-center justify-center text-gray-700 hover:bg-[#4c9641] hover:text-white cursor-pointer"
+                                >
+                                    <span class="mdi mdi-plus text-base leading-none"></span>
+                                </button>
+                                <input id="post-media-input" type="file" accept="image/*,video/*" class="hidden">
+                            </div>
+
+                            <button 
+                                id="submit-post-btn"
+                                type="button"
+                                class="h-7 px-3 rounded-[3px] text-xs font-bold text-white bg-[#4c9641] hover:bg-[#44883a] border border-[#2f6925] shadow-[inset_0_1px_0_rgba(164,224,152,0.75)] cursor-pointer"
+                            >
+                                Post
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="relative" id="user-menu-wrap">
+                <button 
+                    id="user-menu-btn"
+                    type="button"
+                    aria-expanded="false"
+                    class="h-8 px-2.5 rounded-[3px] flex items-center gap-1 text-white text-xs sm:text-sm font-medium hover:bg-black/10 active:bg-black/15 cursor-pointer"
+                >
+                    <span id="nav-user-name" class="max-w-[110px] sm:max-w-[150px] truncate">User</span>
+                    <span class="mdi mdi-menu-down text-lg leading-none"></span>
+                </button>
+
+                <div 
+                    id="user-dropdown"
+                    class="hidden absolute right-0 mt-2 w-48 bg-white rounded-[3px] border border-gray-300 shadow-lg py-1 z-40 text-xs text-gray-800"
+                >
+                    <div class="hidden sm:block absolute -top-[6px] right-3 w-2.5 h-2.5 bg-white border-l border-t border-gray-300 rotate-45"></div>
+
+                    <div class="px-3 py-1.5 border-b border-gray-200">
+                        <a id="dropdown-profile-header-link" href="/@user" class="block">
+                            <div id="dropdown-display-name" class="font-bold text-gray-900 hover:underline truncate">User</div>
+                            <div id="dropdown-username" class="text-[11px] text-gray-400 truncate">@user</div>
+                        </a>
+                    </div>
+                    <a id="dropdown-my-profile-link" href="/@user" class="block px-3 py-1.5 hover:bg-[#4c9641] hover:text-white">My Profile</a>
+                    <a href="/organizations" class="block px-3 py-1.5 hover:bg-[#4c9641] hover:text-white">Organizations</a>
+                    <a href="/settings" class="block px-3 py-1.5 hover:bg-[#4c9641] hover:text-white">Settings</a>
+                    <div class="my-1 border-t border-gray-200"></div>
+                    <a href="/switchaccount" class="block px-3 py-1.5 hover:bg-[#4c9641] hover:text-white">Switch account</a>
+                    <button 
+                        id="logout-open-btn"
+                        type="button"
+                        class="w-full text-left px-3 py-1.5 text-gray-900 hover:bg-[#4c9641] hover:text-white cursor-pointer"
+                    >
+                        Log out <span id="dropdown-logout-handle">@user</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div id="top-loading-line" class="hidden fixed top-12 left-0 right-0 h-[3px] bg-white/60 overflow-hidden z-30 pointer-events-none">
+        <div class="top-loading-bar h-full w-1/3 bg-[#c8f0c0]"></div>
+    </div>
+
+    <div class="w-full max-w-5xl mx-auto px-3 sm:px-5 pt-4 pb-20 grid grid-cols-1 md:grid-cols-[270px_minmax(0,580px)] justify-center gap-4 items-start">
+        <aside class="bg-white border border-gray-200">
+            <a id="profile-card-banner-link" href="/@user" class="block h-20 w-full bg-[#b8c0c8]"></a>
+            <div class="px-3.5 pb-3.5">
+                <div class="flex items-end gap-2.5 -mt-8">
+                    <a id="profile-card-avatar-link" href="/@user" class="shrink-0">
+                        <img 
+                            id="profile-card-avatar"
+                            src="https://firebasestorage.googleapis.com/v0/b/kinettonet.firebasestorage.app/o/Twitter_default_profile_400x400.png?alt=media&token=d6abfca4-3cb5-4126-a834-bce5bbf0e656"
+                            alt="Profile picture"
+                            class="w-16 h-16 rounded-[4px] border-[3px] border-white object-cover bg-gray-100 shadow-xs"
+                        >
+                    </a>
+                    <div class="min-w-0 pt-9">
+                        <a id="profile-card-name-link" href="/@user" class="block font-bold text-sm text-gray-900 hover:underline truncate">User</a>
+                        <a id="profile-card-handle-link" href="/@user" class="block text-xs text-gray-500 hover:underline truncate">@user</a>
+                    </div>
+                </div>
+
+                <div class="mt-3 pt-2.5 border-t border-gray-100 grid grid-cols-3 gap-2 text-left">
+                    <a id="profile-stat-posts-link" href="/@user" class="block group">
+                        <div class="text-[10px] uppercase tracking-wide text-gray-400 font-semibold group-hover:text-[#4c9641]">Posts</div>
+                        <div id="stat-posts-count" class="text-sm font-bold text-[#4c9641]">0</div>
+                    </a>
+                    <a id="profile-stat-following-link" href="/@user/following" class="block group">
+                        <div class="text-[10px] uppercase tracking-wide text-gray-400 font-semibold group-hover:text-[#4c9641]">Following</div>
+                        <div id="stat-following-count" class="text-sm font-bold text-[#4c9641]">0</div>
+                    </a>
+                    <a id="profile-stat-followers-link" href="/@user/followers" class="block group">
+                        <div class="text-[10px] uppercase tracking-wide text-gray-400 font-semibold group-hover:text-[#4c9641]">Followers</div>
+                        <div id="stat-followers-count" class="text-sm font-bold text-[#4c9641]">0</div>
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <main id="timeline-main" class="w-full flex flex-col gap-3">
+            <div id="whats-happening-container" class="bg-white border border-gray-200 px-3.5 py-2.5 flex items-center gap-3">
+                <a id="composer-avatar-link" href="/@user" class="shrink-0">
+                    <img 
+                        id="composer-avatar"
+                        src="https://firebasestorage.googleapis.com/v0/b/kinettonet.firebasestorage.app/o/Twitter_default_profile_400x400.png?alt=media&token=d6abfca4-3cb5-4126-a834-bce5bbf0e656"
+                        alt="Profile picture"
+                        class="w-8 h-8 rounded-[4px] object-cover bg-gray-100"
+                    >
+                </a>
+                <input 
+                    id="inline-whats-happening"
+                    type="text"
+                    readonly
+                    placeholder="What's happening"
+                    aria-label="What's happening"
+                    class="w-full h-8 px-2.5 text-sm text-gray-800 placeholder-gray-400 bg-gray-50 border border-gray-200 focus:outline-none cursor-pointer"
+                >
+            </div>
+
+            <div id="posts-container" class="bg-white border border-gray-200">
+                <div id="search-banner" class="hidden px-4 py-2.5 border-b border-gray-200 bg-gray-50 flex items-center justify-between text-xs">
+                    <span id="search-banner-text" class="font-bold text-gray-800"></span>
+                    <button id="clear-search-btn" type="button" class="text-[#4c9641] hover:underline font-medium cursor-pointer">Clear</button>
+                </div>
+
+                <div id="search-users-section" class="hidden border-b border-gray-200">
+                    <div class="px-4 py-2 bg-gray-50 border-b border-gray-100 text-[11px] font-bold uppercase tracking-wide text-gray-500">People</div>
+                    <div id="search-users-feed-list" class="divide-y divide-gray-200"></div>
+                </div>
+
+                <div id="feed-list" class="divide-y divide-gray-200"></div>
+
+                <div id="feed-end-state" class="hidden py-10 text-center text-sm text-gray-500">
+                    No more posts :&lt;
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="post-modal-backdrop" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+        <div id="post-modal-card" class="w-full max-w-lg bg-white shadow-xl text-xs text-gray-800 overflow-hidden">
+            <div class="h-9 px-3.5 bg-[#57a34b] flex items-center justify-between text-white">
+                <span class="w-6"></span>
+                <span class="font-bold text-sm tracking-wide">New Post</span>
+                <button 
+                    id="post-modal-close-btn"
+                    type="button"
+                    aria-label="Close post composer"
+                    class="w-6 h-6 flex items-center justify-center hover:bg-black/15 cursor-pointer"
+                >
+                    <span class="mdi mdi-close text-base leading-none"></span>
+                </button>
+            </div>
+            <div class="p-3">
+                <div class="relative w-full min-h-[140px] bg-white">
+                    <div 
+                        id="modal-highlight-layer"
+                        aria-hidden="true"
+                        class="pointer-events-none absolute inset-0 p-2 text-xs leading-relaxed whitespace-pre-wrap break-words text-transparent overflow-hidden"
+                    ></div>
+                    <textarea 
+                        id="modal-post-textarea"
+                        rows="6"
+                        placeholder="What's happening?"
+                        class="relative z-10 w-full h-full min-h-[140px] p-2 text-xs leading-relaxed bg-transparent text-gray-800 caret-gray-900 placeholder-gray-400 resize-none focus:outline-none"
+                    ></textarea>
+                </div>
+
+                <div id="modal-emoji-picker" class="hidden mt-2 bg-gray-50 p-2">
+                    <input 
+                        id="modal-emoji-search"
+                        type="text"
+                        placeholder="Search emoji (:smile:)"
+                        class="w-full px-2 py-1 mb-1.5 text-[11px] bg-white rounded-[2px] focus:outline-none"
+                    >
+                    <div id="modal-emoji-list" class="max-h-32 overflow-y-auto grid grid-cols-9 gap-1"></div>
+                </div>
+
+                <div id="modal-media-preview" class="hidden mt-2 relative p-1.5 bg-gray-50">
+                    <button 
+                        id="modal-remove-media-btn"
+                        type="button"
+                        aria-label="Remove media"
+                        class="absolute top-1 right-1 z-10 w-5 h-5 rounded-[2px] bg-black/70 text-white flex items-center justify-center hover:bg-black cursor-pointer"
+                    >
+                        <span class="mdi mdi-close text-xs leading-none"></span>
+                    </button>
+                    <div id="modal-media-content"></div>
+                </div>
+
+                <div class="mt-2 pt-2 border-t border-gray-200 flex items-center justify-between">
+                    <div class="flex items-center gap-1">
+                        <button 
+                            id="modal-fmt-bold-btn"
+                            type="button"
+                            aria-label="Bold"
+                            class="w-7 h-7 rounded-[3px] flex items-center justify-center text-gray-700 hover:bg-[#4c9641] hover:text-white cursor-pointer"
+                        >
+                            <span class="mdi mdi-format-bold text-base leading-none"></span>
+                        </button>
+                        <button 
+                            id="modal-fmt-italic-btn"
+                            type="button"
+                            aria-label="Italic"
+                            class="w-7 h-7 rounded-[3px] flex items-center justify-center text-gray-700 hover:bg-[#4c9641] hover:text-white cursor-pointer"
+                        >
+                            <span class="mdi mdi-format-italic text-base leading-none"></span>
+                        </button>
+                        <button 
+                            id="modal-emoji-toggle-btn"
+                            type="button"
+                            aria-label="Emoji picker"
+                            class="w-7 h-7 rounded-[3px] flex items-center justify-center text-gray-700 hover:bg-[#4c9641] hover:text-white cursor-pointer"
+                        >
+                            <span class="mdi mdi-emoticon-outline text-base leading-none"></span>
+                        </button>
+                        <button 
+                            id="modal-media-add-btn"
+                            type="button"
+                            aria-label="Add image or video"
+                            class="w-7 h-7 rounded-[3px] flex items-center justify-center text-gray-700 hover:bg-[#4c9641] hover:text-white cursor-pointer"
+                        >
+                            <span class="mdi mdi-plus text-base leading-none"></span>
+                        </button>
+                        <input id="modal-media-input" type="file" accept="image/*,video/*" class="hidden">
+                    </div>
+
+                    <button 
+                        id="modal-submit-post-btn"
+                        type="button"
+                        class="h-7 px-3 rounded-[3px] text-xs font-bold text-white bg-[#4c9641] hover:bg-[#44883a] border border-[#2f6925] shadow-[inset_0_1px_0_rgba(164,224,152,0.75)] cursor-pointer"
+                    >
+                        Post
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="post-context-menu" class="hidden fixed z-50 w-44 bg-white border border-gray-300 shadow-lg py-1 text-xs text-gray-800"></div>
+
+    <div id="logout-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-white rounded-[3px] border border-gray-300 shadow-xl p-5 text-gray-900">
+            <h2 class="text-base font-bold">Log out of Kinetto?</h2>
+            <p class="text-xs text-gray-500 mt-1">You can log back in at any time.</p>
+            <div class="mt-5 flex items-center justify-end gap-2">
+                <button 
+                    id="logout-cancel-btn"
+                    type="button"
+                    class="h-8 px-3.5 rounded-[3px] text-xs font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 border border-gray-300 cursor-pointer"
+                >
+                    Cancel
+                </button>
+                <button 
+                    id="logout-confirm-btn"
+                    type="button"
+                    class="h-8 px-3.5 rounded-[3px] text-xs font-bold text-white bg-[#4c9641] hover:bg-[#44883a] border border-[#2f6925] shadow-[inset_0_1px_0_rgba(164,224,152,0.75)] cursor-pointer"
+                >
+                    Log out
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="fixed bottom-2 right-3 z-20 bg-white/95 border border-gray-200 px-2.5 py-1 text-[11px] text-gray-400">
+        <nav class="flex flex-wrap items-center justify-end gap-x-3 gap-y-0.5">
+            <a href="https://kinetto.net/about" class="hover:underline">About</a>
+            <a href="https://kinetto.net/terms" class="hover:underline">Terms of Service</a>
+            <a href="https://kinetto.net/privacy" class="hover:underline">Privacy Policy</a>
+            <a href="https://blog.kinetto.net" class="hover:underline">Blog</a>
+            <a href="https://kinetto.net/api" class="hover:underline">Developers</a>
+            <span>&copy; 2026 Kinetto</span>
+        </nav>
+    </footer>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, collection, doc, getDocs, setDoc, updateDoc, deleteDoc, increment } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBmam_IOOEn_EPbjcZBc9xBVsbHlyVMv-I",
+            authDomain: "kinettonet.firebaseapp.com",
+            projectId: "kinettonet",
+            storageBucket: "kinettonet.firebasestorage.app",
+            messagingSenderId: "746749263299",
+            appId: "1:746749263299:web:831a9e3a51af54e5d1d176",
+            measurementId: "G-BG0E01EXR1"
+        };
+
+        const DEFAULT_AVATAR = "https://firebasestorage.googleapis.com/v0/b/kinettonet.firebasestorage.app/o/Twitter_default_profile_400x400.png?alt=media&token=d6abfca4-3cb5-4126-a834-bce5bbf0e656";
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const appId = "kinettonet";
+
+        const topLoadingLine = document.getElementById('top-loading-line');
+        let activeLoadCount = 0;
+        function beginLoad() {
+            activeLoadCount += 1;
+            topLoadingLine.classList.remove('hidden');
+        }
+        function endLoad() {
+            activeLoadCount = Math.max(0, activeLoadCount - 1);
+            if (activeLoadCount === 0) {
+                topLoadingLine.classList.add('hidden');
+            }
+        }
+
+        const splashScreen = document.getElementById('splash-screen');
+        function hideSplash() {
+            if (!splashScreen || splashScreen.dataset.hidden) return;
+            splashScreen.dataset.hidden = 'true';
+            splashScreen.remove();
+        }
+        if (document.readyState === 'complete') {
+            hideSplash();
+        } else {
+            const splashMaxTimer = setTimeout(hideSplash, 2000);
+            window.addEventListener('load', () => {
+                clearTimeout(splashMaxTimer);
+                hideSplash();
+            }, { once: true });
+        }
+
+        let currentUser = null;
+        try {
+            const raw = localStorage.getItem('kinetto_user');
+            if (raw) currentUser = JSON.parse(raw);
+        } catch (e) {}
+
+        const activeHandle = currentUser ? currentUser.username : 'user';
+        const activeDisplayName = currentUser ? (currentUser.display_name || currentUser.username) : 'User';
+        const activeProfileUrl = `/@${activeHandle}`;
+        const activeAvatarUrl = (currentUser && currentUser.avatar) || DEFAULT_AVATAR;
+
+        document.getElementById('nav-user-name').textContent = activeDisplayName;
+        document.getElementById('dropdown-display-name').textContent = activeDisplayName;
+        document.getElementById('dropdown-username').textContent = '@' + activeHandle;
+        document.getElementById('dropdown-logout-handle').textContent = '@' + activeHandle;
+        document.getElementById('dropdown-profile-header-link').href = activeProfileUrl;
+        document.getElementById('dropdown-my-profile-link').href = activeProfileUrl;
+
+        document.getElementById('profile-card-banner-link').href = activeProfileUrl;
+        document.getElementById('profile-card-avatar-link').href = activeProfileUrl;
+        document.getElementById('profile-card-avatar').src = activeAvatarUrl;
+        document.getElementById('profile-card-name-link').href = activeProfileUrl;
+        document.getElementById('profile-card-name-link').textContent = activeDisplayName;
+        document.getElementById('profile-card-handle-link').href = activeProfileUrl;
+        document.getElementById('profile-card-handle-link').textContent = '@' + activeHandle;
+        document.getElementById('profile-stat-posts-link').href = activeProfileUrl;
+        document.getElementById('profile-stat-following-link').href = `${activeProfileUrl}/following`;
+        document.getElementById('profile-stat-followers-link').href = `${activeProfileUrl}/followers`;
+
+        document.getElementById('composer-avatar-link').href = activeProfileUrl;
+        document.getElementById('composer-avatar').src = activeAvatarUrl;
+
+        const userMenuWrap = document.getElementById('user-menu-wrap');
+        const userMenuBtn = document.getElementById('user-menu-btn');
+        const userDropdown = document.getElementById('user-dropdown');
+
+        const postMenuWrap = document.getElementById('post-menu-wrap');
+        const postBtn = document.getElementById('post-btn');
+        const postPopover = document.getElementById('post-popover');
+        const postExpandBtn = document.getElementById('post-expand-btn');
+        const postModalBackdrop = document.getElementById('post-modal-backdrop');
+        const postModalCloseBtn = document.getElementById('post-modal-close-btn');
+        const inlineWhatsHappening = document.getElementById('inline-whats-happening');
+
+        function closeUserMenu() {
+            userDropdown.classList.add('hidden');
+            userMenuBtn.setAttribute('aria-expanded', 'false');
+        }
+
+        function closePostPopover() {
+            postPopover.classList.add('hidden');
+            postBtn.setAttribute('aria-expanded', 'false');
+        }
+
+        const EMOJIS = [
+            { char: '😀', name: 'grinning' },
+            { char: '😁', name: 'beaming' },
+            { char: '😂', name: 'joy' },
+            { char: '🤣', name: 'rofl' },
+            { char: '😃', name: 'smiley' },
+            { char: '😄', name: 'smile' },
+            { char: '😅', name: 'sweat_smile' },
+            { char: '😆', name: 'laughing' },
+            { char: '😉', name: 'wink' },
+            { char: '😊', name: 'blush' },
+            { char: '😋', name: 'yum' },
+            { char: '😎', name: 'sunglasses' },
+            { char: '😍', name: 'heart_eyes' },
+            { char: '😘', name: 'kissing_heart' },
+            { char: '🥰', name: 'smiling_face_with_hearts' },
+            { char: '😗', name: 'kissing' },
+            { char: '😙', name: 'kissing_smiling_eyes' },
+            { char: '😚', name: 'kissing_closed_eyes' },
+            { char: '🙂', name: 'slightly_smiling' },
+            { char: '🤗', name: 'hugging' },
+            { char: '🤩', name: 'star_struck' },
+            { char: '🤔', name: 'thinking' },
+            { char: '🤨', name: 'raised_eyebrow' },
+            { char: '😐', name: 'neutral' },
+            { char: '😑', name: 'expressionless' },
+            { char: '😶', name: 'no_mouth' },
+            { char: '🙄', name: 'roll_eyes' },
+            { char: '😏', name: 'smirk' },
+            { char: '😣', name: 'persevere' },
+            { char: '😥', name: 'sad_relieved' },
+            { char: '😮', name: 'open_mouth' },
+            { char: '🤐', name: 'zipper_mouth' },
+            { char: '😯', name: 'hushed' },
+            { char: '😪', name: 'sleepy' },
+            { char: '😫', name: 'tired' },
+            { char: '🥱', name: 'yawn' },
+            { char: '😴', name: 'sleeping' },
+            { char: '😌', name: 'relieved' },
+            { char: '😛', name: 'tongue' },
+            { char: '😜', name: 'wink_tongue' },
+            { char: '😝', name: 'squinting_tongue' },
+            { char: '🤤', name: 'drooling' },
+            { char: '😒', name: 'unamused' },
+            { char: '😓', name: 'downcast_sweat' },
+            { char: '😔', name: 'pensive' },
+            { char: '😕', name: 'confused' },
+            { char: '🙃', name: 'upside_down' },
+            { char: '🤑', name: 'money_mouth' },
+            { char: '😲', name: 'astonished' },
+            { char: '☹️', name: 'frowning' },
+            { char: '🙁', name: 'slightly_frowning' },
+            { char: '😖', name: 'confounded' },
+            { char: '😞', name: 'disappointed' },
+            { char: '😤', name: 'triumph' },
+            { char: '😢', name: 'cry' },
+            { char: '😭', name: 'sob' },
+            { char: '😦', name: 'frowning_open_mouth' },
+            { char: '😧', name: 'anguished' },
+            { char: '😨', name: 'fearful' },
+            { char: '😩', name: 'weary' },
+            { char: '🤯', name: 'exploding_head' },
+            { char: '😬', name: 'grimacing' },
+            { char: '😰', name: 'anxious_sweat' },
+            { char: '😱', name: 'scream' },
+            { char: '🥵', name: 'hot' },
+            { char: '🥶', name: 'cold' },
+            { char: '😳', name: 'flushed' },
+            { char: '🤪', name: 'zany' },
+            { char: '😵', name: 'dizzy' },
+            { char: '😡', name: 'rage' },
+            { char: '😠', name: 'angry' },
+            { char: '🤬', name: 'cursing' },
+            { char: '😷', name: 'mask' },
+            { char: '🤒', name: 'thermometer' },
+            { char: '🤕', name: 'head_bandage' },
+            { char: '🤢', name: 'nauseated' },
+            { char: '🤮', name: 'vomiting' },
+            { char: '🤧', name: 'sneezing' },
+            { char: '😇', name: 'innocent' },
+            { char: '🥳', name: 'partying' },
+            { char: '🥺', name: 'pleading' },
+            { char: '👍', name: 'thumbs_up' },
+            { char: '👎', name: 'thumbs_down' },
+            { char: '👏', name: 'clap' },
+            { char: '🙌', name: 'raised_hands' },
+            { char: '👌', name: 'ok_hand' },
+            { char: '✌️', name: 'victory' },
+            { char: '🤞', name: 'crossed_fingers' },
+            { char: '🤙', name: 'call_me' },
+            { char: '🙏', name: 'pray' },
+            { char: '❤️', name: 'heart' },
+            { char: '💚', name: 'green_heart' },
+            { char: '🔥', name: 'fire' },
+            { char: '⭐', name: 'star' },
+            { char: '✨', name: 'sparkles' },
+            { char: '🎉', name: 'tada' },
+            { char: '📷', name: 'camera' },
+            { char: '🎬', name: 'clapper' },
+            { char: '🎵', name: 'musical_note' },
+            { char: '🚀', name: 'rocket' }
+        ];
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function createComposerController(cfg) {
+            const textarea = document.getElementById(cfg.textareaId);
+            const highlight = document.getElementById(cfg.highlightId);
+            const emojiPicker = document.getElementById(cfg.emojiPickerId);
+            const emojiSearch = document.getElementById(cfg.emojiSearchId);
+            const emojiList = document.getElementById(cfg.emojiListId);
+            const emojiToggleBtn = document.getElementById(cfg.emojiToggleId);
+            const boldBtn = document.getElementById(cfg.boldId);
+            const italicBtn = document.getElementById(cfg.italicId);
+            const mediaAddBtn = document.getElementById(cfg.mediaAddId);
+            const mediaInput = document.getElementById(cfg.mediaInputId);
+            const mediaPreview = document.getElementById(cfg.mediaPreviewId);
+            const mediaContent = document.getElementById(cfg.mediaContentId);
+            const removeMediaBtn = document.getElementById(cfg.removeMediaId);
+            const submitBtn = document.getElementById(cfg.submitId);
+
+            let mediaUrl = null;
+            let mediaDataUrl = null;
+            let mediaType = null;
+
+            function updateHighlights() {
+                const text = textarea.value;
+                const escaped = escapeHtml(text);
+                const highlighted = escaped.replace(/(^|[\s(])([@#][a-zA-Z0-9_.-]+)/g, (match, prefix, token) => {
+                    return `${prefix}<span class="text-[#4c9641] font-medium">${token}</span>`;
+                });
+                highlight.innerHTML = highlighted + (text.endsWith('\n') ? ' ' : '');
+                highlight.scrollTop = textarea.scrollTop;
+                highlight.scrollLeft = textarea.scrollLeft;
+            }
+
+            function insertAtCursor(snippet) {
+                const start = textarea.selectionStart ?? textarea.value.length;
+                const end = textarea.selectionEnd ?? textarea.value.length;
+                textarea.value = textarea.value.slice(0, start) + snippet + textarea.value.slice(end);
+                const pos = start + snippet.length;
+                textarea.focus();
+                textarea.setSelectionRange(pos, pos);
+                updateHighlights();
+            }
+
+            function wrapSelection(prefix, suffix) {
+                const start = textarea.selectionStart ?? 0;
+                const end = textarea.selectionEnd ?? 0;
+                const selected = textarea.value.slice(start, end);
+                textarea.value = textarea.value.slice(0, start) + prefix + selected + suffix + textarea.value.slice(end);
+                textarea.focus();
+                if (selected.length > 0) {
+                    textarea.setSelectionRange(start + prefix.length, end + prefix.length);
+                } else {
+                    const pos = start + prefix.length;
+                    textarea.setSelectionRange(pos, pos);
+                }
+                updateHighlights();
+            }
+
+            function renderEmojis(filterQuery = '') {
+                const cleanQuery = filterQuery.trim().replace(/^:|:$/g, '').toLowerCase();
+                const matches = cleanQuery
+                    ? EMOJIS.filter(item => item.name.includes(cleanQuery) || item.char === cleanQuery)
+                    : EMOJIS;
+
+                emojiList.innerHTML = '';
+                matches.forEach(item => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.title = `:${item.name}:`;
+                    btn.className = 'h-7 flex items-center justify-center text-base rounded-[2px] hover:bg-gray-200 cursor-pointer';
+                    btn.textContent = item.char;
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        insertAtCursor(item.char);
+                    });
+                    emojiList.appendChild(btn);
+                });
+            }
+
+            function closeEmoji() {
+                emojiPicker.classList.add('hidden');
+            }
+
+            function clearMedia() {
+                mediaInput.value = '';
+                if (mediaUrl) {
+                    URL.revokeObjectURL(mediaUrl);
+                    mediaUrl = null;
+                }
+                mediaDataUrl = null;
+                mediaType = null;
+                mediaContent.innerHTML = '';
+                mediaPreview.classList.add('hidden');
+            }
+
+            function setMediaFromState(state) {
+                clearMedia();
+                if (!state || !state.mediaUrl) return;
+                mediaUrl = state.mediaUrl;
+                mediaDataUrl = state.mediaDataUrl;
+                mediaType = state.mediaType;
+                if (mediaType === 'video') {
+                    const vid = document.createElement('video');
+                    vid.src = mediaUrl;
+                    vid.controls = true;
+                    vid.className = 'w-full max-h-44 bg-black';
+                    mediaContent.appendChild(vid);
+                } else {
+                    const img = document.createElement('img');
+                    img.src = mediaUrl;
+                    img.alt = 'Attachment';
+                    img.className = 'w-full max-h-44 object-contain';
+                    mediaContent.appendChild(img);
+                }
+                mediaPreview.classList.remove('hidden');
+            }
+
+            textarea.addEventListener('input', () => {
+                updateHighlights();
+                const caret = textarea.selectionStart ?? textarea.value.length;
+                const uptoCaret = textarea.value.slice(0, caret);
+                const colonMatch = uptoCaret.match(/:([a-zA-Z0-9_+-]{1,20})$/);
+                if (colonMatch) {
+                    emojiPicker.classList.remove('hidden');
+                    emojiSearch.value = colonMatch[1];
+                    renderEmojis(colonMatch[1]);
+                }
+            });
+
+            textarea.addEventListener('scroll', () => {
+                highlight.scrollTop = textarea.scrollTop;
+                highlight.scrollLeft = textarea.scrollLeft;
+            });
+
+            emojiToggleBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const willOpen = emojiPicker.classList.contains('hidden');
+                emojiPicker.classList.toggle('hidden', !willOpen);
+                if (willOpen) {
+                    emojiSearch.value = '';
+                    renderEmojis('');
+                    emojiSearch.focus();
+                }
+            });
+
+            emojiSearch.addEventListener('input', () => {
+                renderEmojis(emojiSearch.value);
+            });
+
+            boldBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                wrapSelection('**', '**');
+            });
+
+            italicBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                wrapSelection('*', '*');
+            });
+
+            mediaAddBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                mediaInput.click();
+            });
+
+            mediaInput.addEventListener('change', () => {
+                const file = mediaInput.files && mediaInput.files[0];
+                if (!file) return;
+                if (mediaUrl) URL.revokeObjectURL(mediaUrl);
+                mediaUrl = URL.createObjectURL(file);
+                mediaType = file.type.startsWith('video/') ? 'video' : 'image';
+                mediaContent.innerHTML = '';
+
+                if (mediaType === 'video') {
+                    const vid = document.createElement('video');
+                    vid.src = mediaUrl;
+                    vid.controls = true;
+                    vid.className = 'w-full max-h-44 bg-black';
+                    mediaContent.appendChild(vid);
+                } else {
+                    const img = document.createElement('img');
+                    img.src = mediaUrl;
+                    img.alt = file.name;
+                    img.className = 'w-full max-h-44 object-contain';
+                    mediaContent.appendChild(img);
+                }
+                mediaPreview.classList.remove('hidden');
+
+                const reader = new FileReader();
+                reader.onload = () => {
+                    mediaDataUrl = typeof reader.result === 'string' ? reader.result : null;
+                };
+                reader.readAsDataURL(file);
+            });
+
+            removeMediaBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                clearMedia();
+            });
+
+            submitBtn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const text = textarea.value.trim();
+                if (!text && !mediaUrl) return;
+                await publishNewPost(text, mediaDataUrl || mediaUrl, mediaType, mediaDataUrl);
+                textarea.value = '';
+                highlight.innerHTML = '';
+                clearMedia();
+                closeEmoji();
+                closePostPopover();
+                closeModalComposer();
+            });
+
+            return {
+                textarea,
+                emojiPicker,
+                emojiToggleBtn,
+                closeEmoji,
+                updateHighlights,
+                getDraftState: () => ({ text: textarea.value, mediaUrl, mediaDataUrl, mediaType }),
+                setDraftState: (state) => {
+                    textarea.value = state.text || '';
+                    updateHighlights();
+                    setMediaFromState(state);
+                }
+            };
+        }
+
+        const miniComposer = createComposerController({
+            textareaId: 'post-textarea',
+            highlightId: 'post-highlight-layer',
+            emojiPickerId: 'emoji-picker',
+            emojiSearchId: 'emoji-search',
+            emojiListId: 'emoji-list',
+            emojiToggleId: 'emoji-toggle-btn',
+            boldId: 'fmt-bold-btn',
+            italicId: 'fmt-italic-btn',
+            mediaAddId: 'media-add-btn',
+            mediaInputId: 'post-media-input',
+            mediaPreviewId: 'post-media-preview',
+            mediaContentId: 'post-media-content',
+            removeMediaId: 'remove-media-btn',
+            submitId: 'submit-post-btn'
+        });
+
+        const modalComposer = createComposerController({
+            textareaId: 'modal-post-textarea',
+            highlightId: 'modal-highlight-layer',
+            emojiPickerId: 'modal-emoji-picker',
+            emojiSearchId: 'modal-emoji-search',
+            emojiListId: 'modal-emoji-list',
+            emojiToggleId: 'modal-emoji-toggle-btn',
+            boldId: 'modal-fmt-bold-btn',
+            italicId: 'modal-fmt-italic-btn',
+            mediaAddId: 'modal-media-add-btn',
+            mediaInputId: 'modal-media-input',
+            mediaPreviewId: 'modal-media-preview',
+            mediaContentId: 'modal-media-content',
+            removeMediaId: 'modal-remove-media-btn',
+            submitId: 'modal-submit-post-btn'
+        });
+
+        function openModalComposer(copyFromMini = false) {
+            closeUserMenu();
+            if (copyFromMini) {
+                modalComposer.setDraftState(miniComposer.getDraftState());
+            }
+            closePostPopover();
+            miniComposer.closeEmoji();
+            postModalBackdrop.classList.remove('hidden');
+            modalComposer.textarea.focus();
+        }
+
+        function closeModalComposer() {
+            modalComposer.closeEmoji();
+            postModalBackdrop.classList.add('hidden');
+        }
+
+        userMenuBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isOpen = !userDropdown.classList.contains('hidden');
+            closePostPopover();
+            miniComposer.closeEmoji();
+            userDropdown.classList.toggle('hidden', isOpen);
+            userMenuBtn.setAttribute('aria-expanded', String(!isOpen));
+        });
+
+        postBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isOpen = !postPopover.classList.contains('hidden');
+            closeUserMenu();
+            postPopover.classList.toggle('hidden', isOpen);
+            postBtn.setAttribute('aria-expanded', String(!isOpen));
+            if (!isOpen) {
+                miniComposer.textarea.focus();
+            } else {
+                miniComposer.closeEmoji();
+            }
+        });
+
+        postExpandBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openModalComposer(true);
+        });
+
+        inlineWhatsHappening.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openModalComposer(false);
+        });
+
+        postModalCloseBtn.addEventListener('click', () => {
+            closeModalComposer();
+        });
+
+        postModalBackdrop.addEventListener('click', (e) => {
+            if (e.target === postModalBackdrop) {
+                closeModalComposer();
+            }
+        });
+
+        const searchWrap = document.getElementById('search-wrap');
+        const searchForm = document.getElementById('search-form');
+        const searchInput = document.getElementById('search-input');
+        const searchDropdown = document.getElementById('search-dropdown');
+        const searchHeaderLabel = document.getElementById('search-header-label');
+        const searchUserResults = document.getElementById('search-user-results');
+        const searchAllBtn = document.getElementById('search-all-btn');
+        const whatsHappeningContainer = document.getElementById('whats-happening-container');
+        const searchBanner = document.getElementById('search-banner');
+        const searchBannerText = document.getElementById('search-banner-text');
+        const clearSearchBtn = document.getElementById('clear-search-btn');
+        const searchUsersSection = document.getElementById('search-users-section');
+        const searchUsersFeedList = document.getElementById('search-users-feed-list');
+
+        let cachedProfiles = [];
+        let activeSearchQuery = '';
+        let wasSearchDropdownVisible = false;
+
+        async function loadProfilesIfNeeded() {
+            if (cachedProfiles.length > 0) return cachedProfiles;
+            beginLoad();
+            try {
+                const snap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'profiles'));
+                cachedProfiles = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            } catch (e) {
+                cachedProfiles = [];
+            } finally {
+                endLoad();
+            }
+            return cachedProfiles;
+        }
+
+        function showSearchDropdownWithSlide() {
+            if (!wasSearchDropdownVisible) {
+                searchDropdown.classList.remove('hidden');
+                searchDropdown.classList.remove('search-physical-slide');
+                void searchDropdown.offsetWidth;
+                searchDropdown.classList.add('search-physical-slide');
+                wasSearchDropdownVisible = true;
+            }
+        }
+
+        function hideSearchDropdown() {
+            searchDropdown.classList.add('hidden');
+            searchDropdown.classList.remove('search-physical-slide');
+            wasSearchDropdownVisible = false;
+        }
+
+        async function updateSearchDropdown() {
+            const rawQuery = searchInput.value;
+            const trimmed = rawQuery.trim();
+            if (!trimmed) {
+                hideSearchDropdown();
+                return;
+            }
+
+            showSearchDropdownWithSlide();
+            searchHeaderLabel.textContent = `Search results for ${trimmed}`;
+            searchAllBtn.textContent = `Search all results for ${trimmed}`;
+
+            const profiles = await loadProfilesIfNeeded();
+            if (searchInput.value.trim() !== trimmed) return;
+
+            const qLower = trimmed.toLowerCase();
+            const matchedUsers = profiles
+                .filter(p => {
+                    const u = String(p.username || '').toLowerCase();
+                    const d = String(p.display_name || '').toLowerCase();
+                    return u.includes(qLower) || d.includes(qLower);
+                })
+                .slice(0, 7);
+
+            searchUserResults.innerHTML = '';
+            if (matchedUsers.length === 0) {
+                const emptyUserRow = document.createElement('div');
+                emptyUserRow.className = 'px-3 py-2 text-gray-400';
+                emptyUserRow.textContent = 'No matching users';
+                searchUserResults.appendChild(emptyUserRow);
+            } else {
+                matchedUsers.forEach(user => {
+                    const uName = user.username || user.id;
+                    const dName = user.display_name || uName;
+                    const avatar = user.avatar || DEFAULT_AVATAR;
+                    const row = document.createElement('a');
+                    row.href = `/@${uName}`;
+                    row.className = 'w-full px-3 py-1.5 flex items-center gap-2.5 text-left hover:bg-gray-100';
+                    row.innerHTML = `
+                        <img src="${escapeHtml(avatar)}" alt="${escapeHtml(dName)}" class="w-7 h-7 rounded-[4px] object-cover shrink-0 bg-gray-100">
+                        <div class="min-w-0">
+                            <div class="font-bold text-gray-900 truncate">${escapeHtml(dName)}</div>
+                            <div class="text-[11px] text-gray-500 truncate">@${escapeHtml(uName)}</div>
+                        </div>
+                    `;
+                    searchUserResults.appendChild(row);
+                });
+            }
+        }
+
+        async function applySearchUrlAndFilter(rawQuery) {
+            const trimmed = rawQuery.trim();
+            hideSearchDropdown();
+            activeSearchQuery = trimmed.toLowerCase();
+
+            if (!trimmed) {
+                document.title = 'Kinetto | Home';
+                window.history.replaceState({}, '', '/home');
+                whatsHappeningContainer.classList.remove('hidden');
+                searchBanner.classList.add('hidden');
+                searchUsersSection.classList.add('hidden');
+                renderTimeline();
+                return;
+            }
+
+            const slug = trimmed.replace(/\s+/g, '_');
+            document.title = `Kinetto | Search for ${trimmed}`;
+            window.history.replaceState({}, '', `/search?=${encodeURIComponent(slug)}`);
+            whatsHappeningContainer.classList.add('hidden');
+            searchBannerText.textContent = `Search results for ${trimmed}`;
+            searchBanner.classList.remove('hidden');
+
+            const profiles = await loadProfilesIfNeeded();
+            const matchedUsers = profiles.filter(p => {
+                const u = String(p.username || '').toLowerCase();
+                const d = String(p.display_name || '').toLowerCase();
+                return u.includes(activeSearchQuery) || d.includes(activeSearchQuery);
+            });
+
+            searchUsersFeedList.innerHTML = '';
+            if (matchedUsers.length > 0) {
+                matchedUsers.forEach(user => {
+                    const uName = user.username || user.id;
+                    const dName = user.display_name || uName;
+                    const avatar = user.avatar || DEFAULT_AVATAR;
+                    const row = document.createElement('div');
+                    row.className = 'px-4 py-2.5 flex items-center justify-between gap-3';
+                    row.innerHTML = `
+                        <a href="/@${escapeHtml(uName)}" class="flex items-center gap-2.5 min-w-0">
+                            <img src="${escapeHtml(avatar)}" alt="${escapeHtml(dName)}" class="w-9 h-9 rounded-[4px] object-cover shrink-0 bg-gray-100">
+                            <div class="min-w-0">
+                                <div class="font-bold text-xs text-gray-900 hover:underline truncate">${escapeHtml(dName)}</div>
+                                <div class="text-[11px] text-gray-500 truncate">@${escapeHtml(uName)}</div>
+                            </div>
+                        </a>
+                        <a href="/@${escapeHtml(uName)}" class="h-7 px-2.5 rounded-[3px] text-[11px] font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 border border-gray-300 flex items-center shrink-0">View</a>
+                    `;
+                    searchUsersFeedList.appendChild(row);
+                });
+                searchUsersSection.classList.remove('hidden');
+            } else {
+                searchUsersSection.classList.add('hidden');
+            }
+
+            renderTimeline();
+        }
+
+        searchInput.addEventListener('input', () => {
+            updateSearchDropdown();
+        });
+
+        searchInput.addEventListener('focus', () => {
+            if (searchInput.value.trim()) {
+                updateSearchDropdown();
+            }
+        });
+
+        searchForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            applySearchUrlAndFilter(searchInput.value);
+        });
+
+        searchAllBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            applySearchUrlAndFilter(searchInput.value);
+        });
+
+        clearSearchBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            applySearchUrlAndFilter('');
+        });
+
+        const postContextMenu = document.getElementById('post-context-menu');
+        function closeContextMenu() {
+            postContextMenu.classList.add('hidden');
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!userMenuWrap.contains(e.target)) {
+                closeUserMenu();
+            }
+            if (!postMenuWrap.contains(e.target)) {
+                closePostPopover();
+            }
+            if (!miniComposer.emojiPicker.contains(e.target) && !miniComposer.emojiToggleBtn.contains(e.target)) {
+                miniComposer.closeEmoji();
+            }
+            if (!modalComposer.emojiPicker.contains(e.target) && !modalComposer.emojiToggleBtn.contains(e.target)) {
+                modalComposer.closeEmoji();
+            }
+            if (!searchWrap.contains(e.target)) {
+                hideSearchDropdown();
+            }
+            if (!postContextMenu.contains(e.target) && !e.target.closest('.post-more-btn')) {
+                closeContextMenu();
+            }
+        });
+
+        let posts = [];
+        const STORAGE_KEY_POSTS = `kinetto_posts_${appId}`;
+        const STORAGE_KEY_PREFS = `kinetto_prefs_${activeHandle}`;
+
+        let userPrefs = {
+            likedIds: [],
+            repostedIds: [],
+            bookmarkedIds: [],
+            viewedIds: [],
+            notInterestedIds: [],
+            followedUsers: [],
+            blockedUsers: [],
+            pinnedPostId: null
+        };
+        try {
+            const rawPrefs = localStorage.getItem(STORAGE_KEY_PREFS);
+            if (rawPrefs) {
+                userPrefs = { ...userPrefs, ...JSON.parse(rawPrefs) };
+            }
+        } catch (e) {}
+
+        function savePrefs() {
+            try {
+                localStorage.setItem(STORAGE_KEY_PREFS, JSON.stringify(userPrefs));
+            } catch (e) {}
+            updateProfileCardStats();
+        }
+
+        function saveLocalPosts() {
+            try {
+                localStorage.setItem(STORAGE_KEY_POSTS, JSON.stringify(posts));
+            } catch (e) {}
+            updateProfileCardStats();
+        }
+
+        function updateProfileCardStats() {
+            const myPostsCount = posts.filter(p => p && p.username === activeHandle).length;
+            const followingCount = Array.isArray(userPrefs.followedUsers) ? userPrefs.followedUsers.length : 0;
+            const followersCount = Array.isArray(currentUser && currentUser.followers)
+                ? currentUser.followers.length
+                : (Number(currentUser && currentUser.followers_count) || 0);
+
+            document.getElementById('stat-posts-count').textContent = String(myPostsCount);
+            document.getElementById('stat-following-count').textContent = String(followingCount);
+            document.getElementById('stat-followers-count').textContent = String(followersCount);
+        }
+
+        function formatRelativeTime(isoString) {
+            const then = new Date(isoString || Date.now()).getTime();
+            const diffSec = Math.max(1, Math.floor((Date.now() - then) / 1000));
+            if (diffSec < 60) return `${diffSec}s`;
+            const diffMin = Math.floor(diffSec / 60);
+            if (diffMin < 60) return `${diffMin}m`;
+            const diffHr = Math.floor(diffMin / 60);
+            if (diffHr < 24) return `${diffHr}h`;
+            const diffDay = Math.floor(diffHr / 24);
+            return `${diffDay}d`;
+        }
+
+        function formatPostBodyHtml(rawText) {
+            let html = escapeHtml(rawText);
+            html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+            html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+            html = html.replace(/(^|[\s(])(@([a-zA-Z0-9_.-]+))/g, '$1<a href="/@$3" class="text-[#4c9641] font-medium hover:underline">$2</a>');
+            html = html.replace(/(^|[\s(])(#([a-zA-Z0-9_.-]+))/g, '$1<span class="text-[#4c9641] font-medium">$2</span>');
+            html = html.replace(/\n/g, '<br>');
+            return html;
+        }
+
+        function sortPostsForTimeline(list) {
+            const now = Date.now();
+            return [...list].sort((a, b) => {
+                const aPinned = a.id === userPrefs.pinnedPostId ? 1 : 0;
+                const bPinned = b.id === userPrefs.pinnedPostId ? 1 : 0;
+                if (aPinned !== bPinned) return bPinned - aPinned;
+
+                const aTime = new Date(a.created_at || 0).getTime();
+                const bTime = new Date(b.created_at || 0).getTime();
+                const aAgeHours = Math.max(0.1, (now - aTime) / 3600000);
+                const bAgeHours = Math.max(0.1, (now - bTime) / 3600000);
+                const aScore = ((Number(a.likes) || 0) + 1) / Math.pow(aAgeHours + 2, 1.35);
+                const bScore = ((Number(b.likes) || 0) + 1) / Math.pow(bAgeHours + 2, 1.35);
+                if (Math.abs(bScore - aScore) > 0.0001) return bScore - aScore;
+                return bTime - aTime;
+            });
+        }
+
+        const feedList = document.getElementById('feed-list');
+        const feedEndState = document.getElementById('feed-end-state');
+
+        function renderTimeline() {
+            const filtered = posts.filter(p => {
+                if (!p || !p.id) return false;
+                if (userPrefs.notInterestedIds.includes(p.id)) return false;
+                if (userPrefs.blockedUsers.includes(p.username)) return false;
+                if (activeSearchQuery) {
+                    const hay = `${p.text || ''} ${p.username || ''} ${p.display_name || ''}`.toLowerCase();
+                    if (!hay.includes(activeSearchQuery)) return false;
+                }
+                return true;
+            });
+
+            const sorted = sortPostsForTimeline(filtered);
+            feedList.innerHTML = '';
+
+            if (sorted.length === 0) {
+                feedEndState.classList.remove('hidden');
+                return;
+            }
+            feedEndState.classList.add('hidden');
+
+            sorted.forEach(post => {
+                const isOwnPost = post.username === activeHandle;
+                const isLiked = userPrefs.likedIds.includes(post.id);
+                const isReposted = userPrefs.repostedIds.includes(post.id);
+                const isBookmarked = userPrefs.bookmarkedIds.includes(post.id);
+                const isPinned = post.id === userPrefs.pinnedPostId;
+                const authorUrl = `/@${post.username}`;
+
+                const article = document.createElement('article');
+                article.className = 'px-4 py-3 bg-white flex items-start gap-3';
+
+                const avatarLink = document.createElement('a');
+                avatarLink.href = authorUrl;
+                avatarLink.className = 'shrink-0';
+                const avatarImg = document.createElement('img');
+                avatarImg.src = post.avatar || DEFAULT_AVATAR;
+                avatarImg.alt = post.display_name || post.username;
+                avatarImg.className = 'w-10 h-10 rounded-[4px] object-cover bg-gray-100';
+                avatarLink.appendChild(avatarImg);
+
+                const contentCol = document.createElement('div');
+                contentCol.className = 'flex-1 min-w-0';
+
+                const topRow = document.createElement('div');
+                topRow.className = 'flex items-center justify-between gap-2';
+
+                const authorMeta = document.createElement('div');
+                authorMeta.className = 'flex items-center gap-1.5 min-w-0 text-xs';
+                authorMeta.innerHTML = `
+                    ${isPinned ? '<span class="mdi mdi-pin text-[#4c9641] text-sm leading-none"></span>' : ''}
+                    <a href="${escapeHtml(authorUrl)}" class="font-bold text-gray-900 hover:underline truncate">${escapeHtml(post.display_name || post.username)}</a>
+                    <a href="${escapeHtml(authorUrl)}" class="text-gray-400 hover:underline truncate">@${escapeHtml(post.username)}</a>
+                    <span class="text-gray-400">&middot;</span>
+                    <span class="text-gray-400 shrink-0">${escapeHtml(formatRelativeTime(post.created_at))}</span>
+                `;
+
+                const moreBtn = document.createElement('button');
+                moreBtn.type = 'button';
+                moreBtn.ariaLabel = 'More options';
+                moreBtn.className = 'post-more-btn w-6 h-6 flex items-center justify-center text-gray-500 hover:text-gray-900 hover:bg-gray-100 cursor-pointer shrink-0';
+                moreBtn.innerHTML = '<span class="mdi mdi-dots-horizontal text-base leading-none"></span>';
+                moreBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openPostContextMenu(moreBtn, post, isOwnPost);
+                });
+
+                topRow.appendChild(authorMeta);
+                topRow.appendChild(moreBtn);
+
+                const bodyDiv = document.createElement('div');
+                bodyDiv.className = 'mt-1 text-sm text-gray-800 leading-snug break-words cursor-pointer';
+                bodyDiv.innerHTML = formatPostBodyHtml(post.text || '');
+                bodyDiv.addEventListener('click', () => {
+                    recordPostView(post);
+                });
+
+                contentCol.appendChild(topRow);
+                contentCol.appendChild(bodyDiv);
+
+                if (post.media_url) {
+                    const mediaBox = document.createElement('div');
+                    mediaBox.className = 'mt-2 overflow-hidden bg-gray-50 cursor-pointer';
+                    if (post.media_type === 'video') {
+                        const vid = document.createElement('video');
+                        vid.src = post.media_url;
+                        vid.controls = true;
+                        vid.className = 'w-full max-h-80 bg-black';
+                        mediaBox.appendChild(vid);
+                    } else {
+                        const img = document.createElement('img');
+                        img.src = post.media_url;
+                        img.alt = 'Attachment';
+                        img.className = 'w-full max-h-80 object-cover';
+                        mediaBox.appendChild(img);
+                    }
+                    mediaBox.addEventListener('click', () => {
+                        recordPostView(post);
+                    });
+                    contentCol.appendChild(mediaBox);
+                }
+
+                const actionsRow = document.createElement('div');
+                actionsRow.className = 'mt-2.5 flex items-center justify-between max-w-md text-gray-500 text-xs';
+
+                const replyBtn = document.createElement('button');
+                replyBtn.type = 'button';
+                replyBtn.className = 'flex items-center gap-1 hover:text-[#4c9641] cursor-pointer';
+                replyBtn.innerHTML = `<span class="mdi mdi-message-outline text-base leading-none"></span><span>${Number(post.replies) || 0}</span>`;
+                replyBtn.addEventListener('click', () => recordPostView(post));
+
+                const likeBtn = document.createElement('button');
+                likeBtn.type = 'button';
+                likeBtn.className = `flex items-center gap-1 cursor-pointer ${isLiked ? 'text-red-600' : 'hover:text-red-600'}`;
+                likeBtn.innerHTML = `<span class="mdi ${isLiked ? 'mdi-heart' : 'mdi-heart-outline'} text-base leading-none"></span><span>${Number(post.likes) || 0}</span>`;
+                likeBtn.addEventListener('click', () => toggleLike(post));
+
+                const repostBtn = document.createElement('button');
+                repostBtn.type = 'button';
+                repostBtn.className = `flex items-center gap-1 cursor-pointer ${isReposted ? 'text-[#4c9641]' : 'hover:text-[#4c9641]'}`;
+                repostBtn.innerHTML = `<span class="mdi mdi-repeat text-base leading-none"></span><span>${Number(post.reposts) || 0}</span>`;
+                repostBtn.addEventListener('click', () => toggleRepost(post));
+
+                const viewsBtn = document.createElement('button');
+                viewsBtn.type = 'button';
+                viewsBtn.className = 'flex items-center gap-1 hover:text-gray-800 cursor-pointer';
+                viewsBtn.innerHTML = `<span class="mdi mdi-eye-outline text-base leading-none"></span><span>${Number(post.views) || 0}</span>`;
+                viewsBtn.addEventListener('click', () => recordPostView(post));
+
+                const bookmarkBtn = document.createElement('button');
+                bookmarkBtn.type = 'button';
+                bookmarkBtn.ariaLabel = 'Bookmark';
+                bookmarkBtn.className = `flex items-center cursor-pointer ${isBookmarked ? 'text-blue-600' : 'hover:text-blue-600'}`;
+                bookmarkBtn.innerHTML = `<span class="mdi ${isBookmarked ? 'mdi-bookmark' : 'mdi-bookmark-outline'} text-base leading-none"></span>`;
+                bookmarkBtn.addEventListener('click', () => toggleBookmark(post));
+
+                const shareBtn = document.createElement('button');
+                shareBtn.type = 'button';
+                shareBtn.ariaLabel = 'Share';
+                shareBtn.className = 'flex items-center hover:text-[#4c9641] cursor-pointer';
+                shareBtn.innerHTML = '<span class="mdi mdi-share-variant-outline text-base leading-none"></span>';
+                shareBtn.addEventListener('click', () => {
+                    const shareUrl = `${window.location.origin}/@${post.username}/status/${post.id}`;
+                    const tmp = document.createElement('textarea');
+                    tmp.value = shareUrl;
+                    document.body.appendChild(tmp);
+                    tmp.select();
+                    try { document.execCommand('copy'); } catch (e) {}
+                    tmp.remove();
+                });
+
+                actionsRow.appendChild(replyBtn);
+                actionsRow.appendChild(likeBtn);
+                actionsRow.appendChild(repostBtn);
+                actionsRow.appendChild(viewsBtn);
+                actionsRow.appendChild(bookmarkBtn);
+                actionsRow.appendChild(shareBtn);
+
+                contentCol.appendChild(actionsRow);
+                article.appendChild(avatarLink);
+                article.appendChild(contentCol);
+                feedList.appendChild(article);
+            });
+        }
+
+        function openPostContextMenu(anchorEl, post, isOwnPost) {
+            const rect = anchorEl.getBoundingClientRect();
+            postContextMenu.innerHTML = '';
+
+            const addMenuItem = (label, onClick) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'w-full text-left px-3 py-1.5 hover:bg-[#4c9641] hover:text-white cursor-pointer';
+                btn.textContent = label;
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    closeContextMenu();
+                    onClick();
+                });
+                postContextMenu.appendChild(btn);
+            };
+
+            if (isOwnPost) {
+                const pinLabel = userPrefs.pinnedPostId === post.id ? 'Unpin post' : 'Pin post';
+                addMenuItem(pinLabel, () => {
+                    userPrefs.pinnedPostId = userPrefs.pinnedPostId === post.id ? null : post.id;
+                    savePrefs();
+                    renderTimeline();
+                });
+                addMenuItem('Delete post', async () => {
+                    posts = posts.filter(p => p.id !== post.id);
+                    saveLocalPosts();
+                    renderTimeline();
+                    beginLoad();
+                    try {
+                        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'posts', post.id));
+                    } catch (e) {}
+                    finally { endLoad(); }
+                });
+            } else {
+                const isFollowing = userPrefs.followedUsers.includes(post.username);
+                addMenuItem('Not interested', () => {
+                    if (!userPrefs.notInterestedIds.includes(post.id)) {
+                        userPrefs.notInterestedIds.push(post.id);
+                        savePrefs();
+                        renderTimeline();
+                    }
+                });
+                addMenuItem(isFollowing ? `Unfollow @${post.username}` : `Follow @${post.username}`, () => {
+                    if (isFollowing) {
+                        userPrefs.followedUsers = userPrefs.followedUsers.filter(u => u !== post.username);
+                    } else {
+                        userPrefs.followedUsers.push(post.username);
+                    }
+                    savePrefs();
+                });
+                addMenuItem(`Block @${post.username}`, () => {
+                    if (!userPrefs.blockedUsers.includes(post.username)) {
+                        userPrefs.blockedUsers.push(post.username);
+                        savePrefs();
+                        renderTimeline();
+                    }
+                });
+                addMenuItem('Report post', () => {});
+            }
+
+            postContextMenu.classList.remove('hidden');
+            const menuWidth = 176;
+            const left = Math.min(window.innerWidth - menuWidth - 8, Math.max(8, rect.right - menuWidth));
+            const top = Math.min(window.innerHeight - 140, rect.bottom + 4);
+            postContextMenu.style.left = `${left}px`;
+            postContextMenu.style.top = `${top}px`;
+        }
+
+        async function persistPostField(postId, fieldPatch) {
+            beginLoad();
+            try {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'posts', postId), fieldPatch);
+            } catch (e) {}
+            finally { endLoad(); }
+        }
+
+        function toggleLike(post) {
+            const idx = userPrefs.likedIds.indexOf(post.id);
+            let delta = 0;
+            if (idx >= 0) {
+                userPrefs.likedIds.splice(idx, 1);
+                post.likes = Math.max(0, (Number(post.likes) || 0) - 1);
+                delta = -1;
+            } else {
+                userPrefs.likedIds.push(post.id);
+                post.likes = (Number(post.likes) || 0) + 1;
+                delta = 1;
+            }
+            savePrefs();
+            saveLocalPosts();
+            renderTimeline();
+            persistPostField(post.id, { likes: increment(delta) });
+        }
+
+        function toggleRepost(post) {
+            const idx = userPrefs.repostedIds.indexOf(post.id);
+            let delta = 0;
+            if (idx >= 0) {
+                userPrefs.repostedIds.splice(idx, 1);
+                post.reposts = Math.max(0, (Number(post.reposts) || 0) - 1);
+                delta = -1;
+            } else {
+                userPrefs.repostedIds.push(post.id);
+                post.reposts = (Number(post.reposts) || 0) + 1;
+                delta = 1;
+            }
+            savePrefs();
+            saveLocalPosts();
+            renderTimeline();
+            persistPostField(post.id, { reposts: increment(delta) });
+        }
+
+        function toggleBookmark(post) {
+            const idx = userPrefs.bookmarkedIds.indexOf(post.id);
+            if (idx >= 0) {
+                userPrefs.bookmarkedIds.splice(idx, 1);
+            } else {
+                userPrefs.bookmarkedIds.push(post.id);
+            }
+            savePrefs();
+            renderTimeline();
+        }
+
+        function recordPostView(post) {
+            if (userPrefs.viewedIds.includes(post.id)) return;
+            userPrefs.viewedIds.push(post.id);
+            post.views = (Number(post.views) || 0) + 1;
+            savePrefs();
+            saveLocalPosts();
+            renderTimeline();
+            persistPostField(post.id, { views: increment(1) });
+        }
+
+        async function publishNewPost(text, resolvedMediaUrl, resolvedMediaType, persistableDataUrl) {
+            const newPost = {
+                id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+                username: activeHandle,
+                display_name: activeDisplayName,
+                avatar: activeAvatarUrl,
+                text,
+                media_url: resolvedMediaUrl || null,
+                media_type: resolvedMediaType || null,
+                likes: 0,
+                reposts: 0,
+                replies: 0,
+                views: 0,
+                created_at: new Date().toISOString()
+            };
+
+            posts = [newPost, ...posts];
+            saveLocalPosts();
+            renderTimeline();
+
+            beginLoad();
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'posts', newPost.id), {
+                    ...newPost,
+                    media_url: persistableDataUrl || null
+                });
+            } catch (err) {}
+            finally { endLoad(); }
+        }
+
+        async function loadInitialPosts() {
+            try {
+                const rawLocal = localStorage.getItem(STORAGE_KEY_POSTS);
+                if (rawLocal) {
+                    const parsed = JSON.parse(rawLocal);
+                    if (Array.isArray(parsed)) posts = parsed;
+                }
+            } catch (e) {}
+            updateProfileCardStats();
+            renderTimeline();
+
+            beginLoad();
+            try {
+                const snap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'posts'));
+                const remotePosts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                if (remotePosts.length > 0) {
+                    const mergedById = new Map();
+                    posts.forEach(p => mergedById.set(p.id, p));
+                    remotePosts.forEach(p => mergedById.set(p.id, { ...mergedById.get(p.id), ...p }));
+                    posts = Array.from(mergedById.values());
+                    saveLocalPosts();
+                    renderTimeline();
+                }
+            } catch (e) {}
+            finally { endLoad(); }
+        }
+
+        loadInitialPosts();
+
+        const logoutModal = document.getElementById('logout-modal');
+        const logoutOpenBtn = document.getElementById('logout-open-btn');
+        const logoutCancelBtn = document.getElementById('logout-cancel-btn');
+        const logoutConfirmBtn = document.getElementById('logout-confirm-btn');
+
+        logoutOpenBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeUserMenu();
+            logoutModal.classList.remove('hidden');
+        });
+
+        logoutCancelBtn.addEventListener('click', () => {
+            logoutModal.classList.add('hidden');
+        });
+
+        logoutModal.addEventListener('click', (e) => {
+            if (e.target === logoutModal) {
+                logoutModal.classList.add('hidden');
+            }
+        });
+
+        logoutConfirmBtn.addEventListener('click', () => {
+            try {
+                localStorage.removeItem('kinetto_user');
+            } catch (e) {}
+            window.location.replace('/');
+        });
+    </script>
+</body>
+</html>
