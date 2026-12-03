@@ -3,8 +3,8 @@
 "rewrites": [
 { "source": "/", "destination": "/index.html" },
 { "source": "/home", "destination": "/home.html" },
+{ "source": "/search", "destination": "/home.html" },
 { "source": "/@:username", "destination": "/profile.html" },
-{ "source": "/@:username/:subpage", "destination": "/profile.html" },
-{ "source": "/search", "destination": "/home.html" }
+{ "source": "/@:username/:path*", "destination": "/profile.html" }
 ]
 }
