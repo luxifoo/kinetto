@@ -84,6 +84,7 @@ html, body {
   background-color: #f7fcf7;
   color: #2e7d32;
   border: none;
+  text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -119,9 +120,11 @@ html, body {
 }
 .register-link {
   font-weight: 400;
+  text-decoration: none;
 }
 .login-link {
   font-weight: 400;
+  text-decoration: none;
 }
 .page-main {
   flex: 1 1 auto;
@@ -186,6 +189,7 @@ html, body {
   font-weight: 700;
   line-height: 1;
   padding: 0 2px;
+  text-decoration: none;
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -233,6 +237,7 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  text-decoration: none;
   cursor: pointer;
   color: #556677;
   flex-shrink: 0;
@@ -252,6 +257,7 @@ html, body {
   line-height: 1.25;
   border: 1px solid #28527a;
   border-radius: 0;
+  text-decoration: none;
   cursor: pointer;
   text-align: center;
 }
@@ -312,6 +318,10 @@ html, body {
 .footer-link.donate-link {
   color: #ff69b4;
   font-weight: 700;
+  text-decoration: none;
+}
+.footer-link.donate-link:hover {
+  text-decoration: underline;
 }
 .footer-break {
   width: 1px;
@@ -324,23 +334,23 @@ html, body {
 <body>
 <div class="page-shell">
   <header class="site-header">
-    <a href="#" class="logo-link">
+    <a href="https://kinetto.net/#home" data-route="#home" class="logo-link">
       <img src="https://file.garden/axpNlRYXFW0k6706/logobetterkindaithink" alt="kinetto" class="logo-img">
     </a>
     <nav class="header-nav-groups" aria-label="Primary navigation">
       <ul class="tab-bar" role="tablist">
-        <li role="presentation"><button type="button" role="tab" aria-selected="true" class="tab-btn is-active" data-tab="hot">hot</button></li>
-        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="new">new</button></li>
-        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="rising">rising</button></li>
-        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="controversial">controversial</button></li>
-        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="top">top</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="true" class="tab-btn is-active" data-tab="hot" data-href="https://kinetto.net/hot" data-route="#hot">hot</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="new" data-href="https://kinetto.net/new" data-route="#new">new</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="rising" data-href="https://kinetto.net/rising" data-route="#rising">rising</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="controversial" data-href="https://kinetto.net/controversial" data-route="#controversial">controversial</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="top" data-href="https://kinetto.net/top" data-route="#top">top</button></li>
       </ul>
       <ul class="tab-bar misc-tab-bar" role="tablist">
-        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="global-chat">global chat</button></li>
-        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="kvidz">kvidz</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="global-chat" data-href="https://kinetto.net/global-chat" data-route="#global-chat">global chat</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="kvidz" data-href="https://kinetto.net/kvidz" data-route="#kvidz">kvidz</button></li>
       </ul>
     </nav>
-    <div class="auth-box">want to join? <a href="#" class="register-link">register</a> in seconds | or <a href="#" class="login-link">login</a></div>
+    <div class="auth-box">want to join? <a href="https://kinetto.net/register" data-route="#register" class="register-link">register</a> in seconds | or <a href="https://kinetto.net/login" data-route="#login" class="login-link">login</a></div>
   </header>
   <main class="page-main">
     <div class="left-column">
@@ -362,8 +372,8 @@ html, body {
           </svg>
         </button>
       </form>
-      <button type="button" class="sidebar-action-btn">Submit a post</button>
-      <button type="button" class="sidebar-action-btn">Create your own subkinetto</button>
+      <button type="button" class="sidebar-action-btn" data-href="https://kinetto.net/submit" data-route="#submit">Submit a post</button>
+      <button type="button" class="sidebar-action-btn" data-href="https://kinetto.net/subkinettos/create" data-route="#create-subkinetto">Create your own subkinetto</button>
       <div class="subkinetto-notes">
         <p class="subkinetto-note">...for your movement</p>
         <p class="subkinetto-note">...for your Minecraft server</p>
@@ -373,43 +383,74 @@ html, body {
   <footer class="site-footer">
     <div class="footer-group">
       <span class="footer-title">about</span>
-      <a href="#" class="footer-link">blog</a>
-      <a href="#" class="footer-link">about</a>
-      <a href="#" class="footer-link">advertising</a>
-      <a href="#" class="footer-link">careers</a>
+      <a href="https://kinetto.net/blog" data-route="#blog" class="footer-link">blog</a>
+      <a href="https://kinetto.net/about" data-route="#about" class="footer-link">about</a>
+      <a href="https://kinetto.net/ads" data-route="#ads" class="footer-link">advertising</a>
+      <a href="https://kinetto.net/careers" data-route="#careers" class="footer-link">careers</a>
     </div>
     <span class="footer-break" role="separator"></span>
     <div class="footer-group">
       <span class="footer-title">help</span>
-      <a href="#" class="footer-link">discord server</a>
-      <a href="#" class="footer-link">kinettiquette</a>
-      <a href="#" class="footer-link">contact us</a>
+      <a href="https://discord.gg/UjdPFw56h5" target="_blank" rel="noopener noreferrer" class="footer-link">discord server</a>
+      <a href="https://kinetto.net/kinettiquette" data-route="#kinettiquette" class="footer-link">kinettiquette</a>
+      <a href="https://kinetto.net/contact" data-route="#contact" class="footer-link">contact us</a>
     </div>
     <span class="footer-break" role="separator"></span>
     <div class="footer-group">
       <span class="footer-title">misc.</span>
-      <a href="#" class="footer-link">global chat</a>
-      <a href="#" class="footer-link">klabz</a>
-      <a href="#" class="footer-link">kinetto vidz</a>
+      <a href="https://kinetto.net/global-chat" data-route="#global-chat-link" class="footer-link">global chat</a>
+      <a href="https://kinetto.net/klabz" data-route="#klabz" class="footer-link">klabz</a>
+      <a href="https://kinetto.net/vidz" data-route="#kvidz-link" class="footer-link">kinetto vidz</a>
     </div>
     <span class="footer-break" role="separator"></span>
     <div class="footer-group">
       <span class="footer-title">&lt;3</span>
-      <a href="#" class="footer-link donate-link">donate</a>
+      <a href="https://ko-fi.com/intergalaxity" target="_blank" rel="noopener noreferrer" class="footer-link donate-link">donate</a>
     </div>
   </footer>
 </div>
 <script>
 (function() {
+  let activeRoute = '#hot';
+
+  function applyCleanRoute(route) {
+    if (!route) return;
+    activeRoute = route;
+    try {
+      if (window.location.protocol !== 'file:' && window.history && typeof window.history.replaceState === 'function') {
+        const cleanUrl = window.location.pathname + window.location.search;
+        window.history.replaceState(Object.assign({}, window.history.state, { kinettoRoute: route }), '', cleanUrl);
+      }
+    } catch (err) {}
+  }
+
   const buttons = document.querySelectorAll('.tab-btn');
   buttons.forEach(function(btn) {
-    btn.addEventListener('click', function() {
+    btn.addEventListener('click', function(event) {
+      event.preventDefault();
       buttons.forEach(function(item) {
         item.classList.remove('is-active');
         item.setAttribute('aria-selected', 'false');
       });
       btn.classList.add('is-active');
       btn.setAttribute('aria-selected', 'true');
+      applyCleanRoute(btn.getAttribute('data-route') || ('#' + (btn.getAttribute('data-tab') || 'hot')));
+    });
+  });
+
+  const actionButtons = document.querySelectorAll('.sidebar-action-btn[data-route]');
+  actionButtons.forEach(function(actionBtn) {
+    actionBtn.addEventListener('click', function(event) {
+      event.preventDefault();
+      applyCleanRoute(actionBtn.getAttribute('data-route'));
+    });
+  });
+
+  const hashLinks = document.querySelectorAll('a[data-route]');
+  hashLinks.forEach(function(link) {
+    link.addEventListener('click', function(event) {
+      event.preventDefault();
+      applyCleanRoute(link.getAttribute('data-route'));
     });
   });
 
