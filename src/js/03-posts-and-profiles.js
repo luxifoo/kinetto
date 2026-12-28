@@ -453,7 +453,11 @@ if (inviter) load(inviter).then(p => p && $('inviteNote').replaceChildren(p.user
 onAuthStateChanged(auth, async user => {
   renderTopbar();
   if (!user) { background(''); return render(); }
-  const data = await load(user.uid);
+    let data = await load(user.uid);
+  if (!data && user.displayName && Date.now() - new Date(user.metadata.creationTime) > 60000) {
+    data = { uid: user.uid, username: user.displayName, usernameLower: user.displayName.toLowerCase(), displayName: user.displayName, email: user.email, color: colorFor(user.uid), points: 0, createdAt: new Date(user.metadata.creationTime).toISOString() };
+    await save(data);
+  }
   if (data) {
     background(data.bg);
     await save({ lastLogin: Date.now(), lastSeen: Date.now() });
