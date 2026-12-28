@@ -1,0 +1,55 @@
+<div class="page-shell">
+  <div class="top-bar">
+    <details id="mySubsMenu"><summary>my subkinettos ▼</summary><div class="my-subs" id="mySubs"></div></details>
+    <span>-</span><a href="/home" data-route="/home">home</a>
+    <span>-</span><a href="/popular" data-route="/popular">popular</a>
+    <span>-</span><a href="/all" data-route="/all">all</a>
+    <span>-</span><a href="/mod" data-route="/mod">mod</a>
+    <span>-</span><a href="/friends" data-route="/friends">friends</a>
+    <span>-</span><a href="/following" data-route="/following">following</a>
+    <span>-</span><a href="/users" data-route="/users">users</a>
+    <a href="/admin" data-route="/admin" id="adminLink" style="display:none">⚙ admin panel</a>
+    <span>|</span>
+    <div id="randomSubs"></div>
+  </div>
+  <header class="site-header" id="kinettoHeader">
+    <a href="https://kinetto.net/home" data-route="/home" class="logo-link">
+      <img src="https://file.garden/axpNlRYXFW0k6706/logobetterkindaithink" alt="kinetto" class="logo-img">
+    </a>
+    <span class="header-page-title" id="headerPageTitle"></span>
+    <nav class="header-nav-groups" aria-label="Primary navigation">
+      <ul class="tab-bar main-tab-bar" role="tablist">
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-route="/hot">hot</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-route="/new">new</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-route="/rising">rising</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-route="/controversial">controversial</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-route="/top">top</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-route="/global-chat">global chat</button></li>
+      </ul>
+      <ul class="tab-bar entity-tab-bar" role="tablist">
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-sort="hot">hot</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-sort="new">new</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-sort="rising">rising</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-sort="controversial">controversial</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-sort="top">top</button></li>
+      </ul>
+      <ul class="tab-bar profile-tab-bar" role="tablist">
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-ptab="overview">overview</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-ptab="comments">comments</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-ptab="submitted">submitted</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-ptab="upvoted">upvoted</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-ptab="downvoted">downvoted</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-ptab="saved">saved</button></li>
+      </ul>
+      <ul class="tab-bar prefs-tab-bar" role="tablist">
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-route="/prefs">account</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-route="/prefs/privacy">privacy &amp; safety</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-route="/prefs/appearance">appearance</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-route="/prefs/friends">friends</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-route="/prefs/blocked">blocked</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-route="/prefs/password">password/email</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn delete-tab" data-route="/prefs/delete">delete</button></li>
+      </ul>
+    </nav>
+    <div class="auth-box" id="kinettoAuthBox">want to join? <a href="https://kinetto.net/register" data-route="/register" class="register-link">register</a> in seconds | or <a href="https://kinetto.net/login" data-route="/login" class="login-link">login</a></div>
+  </header>

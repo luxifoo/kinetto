@@ -1,0 +1,28 @@
+  <section class="login-view" id="kinettoLoginView" aria-label="Login">
+    <div class="register-stack">
+      <div class="regular-ass-normal-blue-box">
+        <div>
+          <p class="register-field-title">username or email</p>
+          <p class="register-field-subtext">who are you again? type your username or email so we can let you back in</p>
+        </div>
+        <input type="text" id="loginIdentifier" class="register-chunky-input" aria-label="username or email">
+      </div>
+      <div class="regular-ass-normal-blue-box">
+        <div>
+          <p class="register-field-title">password</p>
+          <p class="register-field-subtext">you remember this, right?</p>
+        </div>
+        <input type="password" id="loginPassword" class="register-chunky-input" aria-label="password">
+      </div>
+      <div class="login-options-row">
+        <label class="remember-me-label">
+          <input type="checkbox" id="rememberMeCheckbox">
+          remember me
+        </label>
+        <a href="#forgot-password" id="forgotPasswordLink" class="login-help-link">forgot password</a>
+        <a href="#forgot-username" id="forgotUsernameLink" class="login-help-link">forgot username</a>
+      </div>
+      <p class="auth-status-msg" id="loginStatusMsg" role="status" aria-live="polite"></p>
+      <button type="button" id="loginSubmitBtn" class="register-submit-btn">login</button>
+    </div>
+  </section>
