@@ -183,3 +183,12 @@ body.user-open .entity-tab-bar { display: none; }
 .badge, .post img.badge { display: inline-block; width: 12px; height: 12px; margin: 0 0 0 3px; object-fit: contain; vertical-align: middle; }
 .ad-gallery { display: flex; flex-wrap: wrap; gap: 10px; }
 .ad-gallery img { display: block; width: 300px; height: 250px; object-fit: cover; border: 1px solid #000000; }
+.badge, .post img.badge { width: 10px; height: 10px; max-width: 10px; max-height: 10px; object-fit: cover; }
+.domain { color: #888888; font-size: 10px; margin-left: 5px; }
+.link-card { display: block; border: 2px solid #336699; background: #eef6ff; padding: 12px; margin: 8px 0; max-width: 640px; text-decoration: none; color: #333333; }
+.link-card b { display: block; font-size: 15px; color: #0000cc; margin-bottom: 4px; }
+.link-card small { display: block; color: #777777; }
+.post .link-card img { max-width: 100%; max-height: 320px; margin-top: 8px; }
+.link-frame { width: 100%; max-width: 640px; aspect-ratio: 16 / 9; border: 0; }
+.kind-bar { display: flex; gap: 4px; }
+.kind-bar button.on { font-weight: 700; background: #cce7ff; }

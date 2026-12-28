@@ -337,8 +337,19 @@ const relDoc = (type, a, b) => doc(relRef, `${type}_${a}_${b}`);
 const storage = getStorage(app);
 const inviter = new URLSearchParams(location.search).get('ref');
 const me = () => auth.currentUser;
-const save = data => setDoc(userRef(me().uid), data, { merge: true });
-const load = async uid => (await getDoc(userRef(uid))).data();
+const save = async data => {
+  await setDoc(userRef(me().uid), data, { merge: true });
+  userCache.delete(me().uid);
+};
+const userCache = new Map();
+const load = uid => {
+  const hit = userCache.get(uid);
+  if (hit && Date.now() - hit.at < 30000) return hit.value;
+  const value = getDoc(userRef(uid)).then(snap => snap.data());
+  value.catch(() => userCache.delete(uid));
+  userCache.set(uid, { at: Date.now(), value });
+  return value;
+};
 const byName = async name => (await getDocs(query(usersRef, where('usernameLower', '==', name.toLowerCase())))).docs[0]?.data();
 const rels = async (field, uid, type) => (await getDocs(query(relRef, where(field, '==', uid)))).docs.map(d => d.data()).filter(r => r.type === type);
 const relate = (type, a, b) => setDoc(relDoc(type, a, b), { type, from: a, to: b });
@@ -443,7 +454,7 @@ async function prefs(route, data) {
     (data.links?.length ? data.links : ['']).forEach(addLink);
     const group = (title, names) => section(title, false, ...areas.filter(([f]) => names.includes(f)).map(([f, i]) => row(f, '', i)));
     return [sub,
-      section('pictures', true, row('profile picture', 'images up to 5MB', picker('avatar')), row('banner', 'spans the top of your profile', picker('banner'))),
+      section('pictures', true, row('profile picture', 'square, 400 x 400 px, up to 5MB', picker('avatar')), row('banner', '1500 x 180 px, wide and short, up to 5MB', picker('banner'))),
       section('background', false,
         row('background image', 'only shows on your profile page', picker('profileBg'), btn('remove image', async () => { await save({ profileBg: '' }); alert('removed'); })),
         row('background color', 'shows when there is no image', bgColor)),
@@ -539,7 +550,6 @@ async function profile(route) {
     await action(); await render();
   };
   const follow = () => btn(following ? 'Unfollow user' : 'Follow user', need(() => (following ? unrelate : relate)('follow', me().uid, p.uid).then(() => following || notify(p.uid, 'followed you', '/u/' + me().displayName))));
-  const posts = await docsOf(query(postsRef, where('uid', '==', p.uid)));
   const subs = await allSubs();
   const owned = subs.filter(x => x.ownerUid === p.uid).map(x => x.name);
   const tab = document.body.dataset.sort;
@@ -695,13 +705,44 @@ const reveal = (node, name) => {
   return node;
 };
 
+const webUrl = value => {
+  try {
+    const url = new URL(value);
+    return ['http:', 'https:'].includes(url.protocol) ? url : null;
+  } catch (err) { return null; }
+};
+const outside = (url, props, ...kids) => el('a', { href: url.href, target: '_blank', rel: 'noopener noreferrer nofollow', ...props }, ...kids);
+const domainTag = x => {
+  const url = webUrl(x.link);
+  return url && el('span', { className: 'domain', textContent: `(${url.hostname.replace(/^www\./, '')})` });
+};
+
+function linkPreview(url) {
+  const video = url.href.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{11})/)?.[1];
+  const picture = /\.(png|jpe?g|gif|webp)$/i.test(url.pathname);
+  return el('div', {},
+    outside(url, { className: 'link-card' },
+      el('b', { textContent: url.hostname.replace(/^www\./, '') + ' ↗' }),
+      el('small', { textContent: url.href }),
+      el('small', { textContent: 'opens in a new tab' }),
+      picture && el('img', { src: url.href, alt: '' })),
+    video && el('iframe', { className: 'link-frame', src: 'https://www.youtube-nocookie.com/embed/' + video, allowFullscreen: true, title: 'video' }));
+}
+
+function shareOwler(x) {
+  const a = el('a', { textContent: 'share on owler', target: '_blank', rel: 'noopener', href: 'https://owler.lol/home?status=' + encodeURIComponent(`${x.title} ${location.origin + postUrl(x.id)} via @kinetto`) });
+  return a;
+}
+
 function postCard(x, author) {
-  const title = link(postUrl(x.id), (x.spoiler ? '[spoiler] ' : '') + x.title);
+  const external = webUrl(x.link);
+  const text = (x.spoiler ? '[spoiler] ' : '') + x.title;
+  const title = external ? outside(external, { textContent: text }) : link(postUrl(x.id), text);
   title.className = 'title';
   const thumb = x.media && !x.isVideo && el('img', { src: x.media, className: 'thumb' + (x.blur || x.spoiler ? ' blurred' : ''), alt: '' });
   return el('div', { className: 'post' }, voter(doc(postsRef, x.id), x), thumb,
-    el('div', {}, title, byline(x, author),
-      el('div', { className: 'actions' }, link(postUrl(x.id), `${x.commentCount || 0} comments`), toggleBtn('saved', x.id, 'save', 'unsave'))));
+    el('div', {}, title, domainTag(x), byline(x, author),
+      el('div', { className: 'actions' }, link(postUrl(x.id), `${x.commentCount || 0} comments`), toggleBtn('saved', x.id, 'save', 'unsave'), shareOwler(x))));
 }
 
 function composer(label, start, onSave) {
@@ -791,7 +832,7 @@ async function subPanel(info) {
     rich('div', info.description, 'post-body'), join,
     rich('div', info.sidebar, 'post-body'), el('hr'),
     el('div', { className: 'meta' }, 'created by ', names[info.ownerUid] ? link('/u/' + names[info.ownerUid], names[info.ownerUid]) : '[deleted]', ` · a community for ${since(info.createdAt)}`),
-    isMod(info) && el('div', { className: 'actions' }, btn('mod tools', edit)), isMod(info) && el('label', { className: 'meta' }, 'banner: ', bannerFile), tools,
+    isMod(info) && el('div', { className: 'actions' }, btn('mod tools', edit)), isMod(info) && el('label', { className: 'meta' }, 'banner (1200 x 120 px, up to 5MB): ', bannerFile), tools,
     sideButton('Create your own subkinetto', '/subkinettos/create'),
     el('div', { className: 'ad-box' }), el('p', { className: 'ad-label' }, link('/ads/submit', '[submit your ad here]')),
     card('moderators', ...mods.map(id => el('div', {}, names[id] ? link('/u/' + names[id], 'u/' + names[id]) : '[deleted]')))].filter(Boolean);
@@ -816,12 +857,12 @@ async function postPage(id, subs) {
   const flag = (key, label) => btn(x[key] ? 'un' + label : label, async () => { await updateDoc(doc(postsRef, id), { [key]: !x[key] }); await render(); });
   const box_ = composer('comment', '', text => addComment(x, '', text));
   const article = el('div', { className: 'post' }, voter(doc(postsRef, id), x), el('div', {},
-    rich('b', (x.spoiler ? '[spoiler] ' : '') + x.title, 'title'), byline(x, names[x.uid]), body, media,
-    /^https?:\/\//.test(x.link) && rich('div', x.link),
+    rich('b', (x.spoiler ? '[spoiler] ' : '') + x.title, 'title'), domainTag(x), byline(x, names[x.uid]), webUrl(x.link) && linkPreview(webUrl(x.link)), body, media,
     el('div', { className: 'actions' },
       btn('comment', () => box_.querySelector('textarea').focus()),
       (mine || isAdmin()) && btn('edit', () => slot.replaceChildren(composer('save edit', x.body || '', async text => { await updateDoc(doc(postsRef, id), { body: text }); await render(); }))),
       toggleBtn('saved', id, 'save', 'unsave'),
+      shareOwler(x),
       toggleBtn('hidden', id, 'hide', 'unhide'),
       power && btn('delete', async () => {
         if (!confirm('delete this post?')) return;
@@ -880,6 +921,19 @@ async function formNodes(route) {
   const body = chunky(el('textarea', { maxLength: 10000 }));
   const file = chunky(el('input', { type: 'file', accept: 'image/*,video/*' }));
   const where_ = chunky(input('text', lastSub, 'leave empty to post on your profile'));
+  const address = chunky(input('url', '', 'https://'));
+  const textBox = tall('text', 'u/name, k/name and web links turn into links', body);
+  const linkBox = tall('link', 'the web address you are sharing', address);
+  let kind = 'text';
+  const kinds = el('div', { className: 'kind-bar' });
+  const pick = next => {
+    kind = next;
+    textBox.style.display = kind === 'text' ? '' : 'none';
+    linkBox.style.display = kind === 'link' ? '' : 'none';
+    [...kinds.children].forEach(b => b.classList.toggle('on', b.textContent === kind));
+  };
+  kinds.append(btn('text', () => pick('text')), btn('link', () => pick('link')));
+  pick('text');
   const note = el('div');
   const showNote = async () => {
     const id = where_.value.trim().toLowerCase().replace(/^k\//, '');
@@ -898,9 +952,10 @@ async function formNodes(route) {
     }
     const chosen = file.files[0];
     if (chosen && (!/^(image|video)\//.test(chosen.type) || chosen.size > 20e6)) throw new Error('images or video only, 20MB max');
+    if (kind === 'link' && !webUrl(address.value.trim())) throw new Error('add a link starting with https://');
     submit.disabled = true;
     try {
-      const post = { sub: id, title: title.value.trim(), body: body.value.trim(), uid: me().uid, createdAt: Date.now(), up: [me().uid], down: [] };
+      const post = { sub: id, title: title.value.trim(), body: kind === 'text' ? body.value.trim() : '', link: kind === 'link' ? webUrl(address.value.trim()).href : '', uid: me().uid, createdAt: Date.now(), up: [me().uid], down: [] };
       if (chosen) {
         const target = ref(storage, `users/${me().uid}/posts/${Date.now()}`);
         await uploadBytes(target, chosen);
@@ -915,8 +970,10 @@ async function formNodes(route) {
     } finally { submit.disabled = false; }
   });
   return [el('div', { className: 'register-stack' },
+    kinds,
     tall('title', 'required', title),
-    tall('text', 'u/name and k/name turn into links', body),
+    textBox,
+    linkBox,
     tall('image or video', '20MB max', file),
     tall('where to post', 'type a subkinetto name', where_, note),
     submit)];
@@ -1063,7 +1120,15 @@ if (inviter) load(inviter).then(p => p && $('inviteNote').replaceChildren(p.user
 onAuthStateChanged(auth, async user => {
   renderTopbar();
   if (!user) { background(''); return render(); }
-  const data = await load(user.uid);
+  let data = await load(user.uid);
+  const born = new Date(user.metadata.creationTime).getTime();
+  if (!data && Date.now() - born > 30000) {
+    const name = user.displayName || user.email.split('@')[0].replace(/[^A-Za-z0-9_-]/g, '');
+    data = { uid: user.uid, username: name, usernameLower: name.toLowerCase(), displayName: name, email: user.email, color: colorFor(user.uid), points: 0, createdAt: new Date(born).toISOString() };
+    await save(data);
+    if (!user.displayName) await updateProfile(user, { displayName: name });
+    renderLoggedInHeader(name, 0);
+  }
   if (data) {
     background(data.bg);
     await save({ lastLogin: Date.now(), lastSeen: Date.now() });
@@ -1125,6 +1190,16 @@ async function storeImage(file, folder) {
   return getDownloadURL(target);
 }
 
+async function squared(file) {
+  if (!file?.type.startsWith('image/')) throw new Error('choose an image');
+  const image = await createImageBitmap(file);
+  const side = Math.min(image.width, image.height);
+  const canvas = el('canvas', { width: 64, height: 64 });
+  canvas.getContext('2d').drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 64, 64);
+  const blob = await new Promise(done => canvas.toBlob(done, 'image/png'));
+  return new File([blob], 'badge.png', { type: 'image/png' });
+}
+
 async function adminPage() {
   if (!isAdmin()) return [el('p', { textContent: 'admins only' })];
   const who = input('text', '', 'username');
@@ -1143,7 +1218,7 @@ async function adminPage() {
       await setDoc(doc(statusRef, u.uid), { reason: reason.value.trim(), ...change }, { merge: true });
       alert('done');
     };
-    const edit = async change => { await setDoc(userRef(u.uid), change, { merge: true }); delete people[u.uid]; alert('done'); };
+    const edit = async change => { await setDoc(userRef(u.uid), change, { merge: true }); delete people[u.uid]; userCache.delete(u.uid); alert('done'); };
     panel.replaceChildren(
       el('h3', {}, link('/u/' + u.username, 'u/' + u.username)),
       el('div', { textContent: `banned: ${Boolean(s.banned)} · shadowbanned: ${Boolean(s.shadow)} · timeout: ${s.timeoutUntil > Date.now() ? new Date(s.timeoutUntil).toLocaleString() : 'none'}` }),
@@ -1166,9 +1241,9 @@ async function adminPage() {
     btn('delete', async () => { await deleteDoc(doc(adsRef, a.id)); adList = null; await render(); }));
   return [
     box('manage a user', who, btn('open', manage), panel),
-    box('new badge', badgeName, badgeFile, btn('create', async () => {
+    box('new badge (square, 64 x 64 px; other shapes get cropped)', badgeName, badgeFile, btn('create', async () => {
       if (!badgeName.value.trim()) throw new Error('name the badge');
-      await addDoc(badgesRef, { name: badgeName.value.trim(), image: await storeImage(badgeFile.files[0], 'badges') });
+      await addDoc(badgesRef, { name: badgeName.value.trim(), image: await storeImage(await squared(badgeFile.files[0]), 'badges') });
       alert('created');
     })),
     box('site notices', text, color, btn('post notice', async () => { if (text.value.trim()) await addDoc(noticesRef, { text: text.value.trim(), color: color.value, createdAt: Date.now() }); text.value = ''; await render(); }),
@@ -1188,7 +1263,7 @@ async function extraPage(route) {
     const url = input('url', '', 'https://');
     const current = await docsOf(query(adsRef, where('approved', '==', true)));
     const gallery = el('div', { className: 'ad-gallery' }, ...current.map(a => el('a', { href: a.url, target: '_blank', rel: 'noopener noreferrer sponsored', title: a.url }, el('img', { src: a.image, alt: 'advertisement' }))));
-    return [el('h3', { textContent: 'ads on kinetto' }), current.length ? gallery : nothing(), box('submit an ad (300x250 image)', file, url, btn('send for approval', async () => {
+    return [el('h3', { textContent: 'ads on kinetto' }), current.length ? gallery : nothing(), box('submit an ad: image must be 300 x 250 px, up to 5MB', file, url, btn('send for approval', async () => {
       if (!/^https?:\/\//.test(url.value.trim())) throw new Error('add a link starting with https://');
       await addDoc(adsRef, { uid, url: url.value.trim(), image: await storeImage(file.files[0], 'ads'), approved: false });
       alert('sent! an admin will review it');
@@ -1244,3 +1319,5 @@ onAuthStateChanged(auth, user => {
     notifUnread = unread;
   });
 });
+
+window.kinettoReady = true;

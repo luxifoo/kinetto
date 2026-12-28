@@ -125,3 +125,16 @@
   syncRouteView(/^\/(home|popular|all|mod|friends|following|users|search|new|rising|controversial|top|global-chat|prefs|u|k|submit|subkinettos|register|login|about|post|admin|messages|notifications|ads)(\/|$)|^\/(?=[a-z]*\d)[a-z0-9]{7}$/.test(path) ? path : '/home');
   window.kinettoApplyCleanRoute = applyCleanRoute;
 })();
+(function() {
+  let problem = '';
+  window.addEventListener('error', function(event) {
+    problem = event.message || (event.target && event.target.src ? 'could not load ' + event.target.src : problem);
+  }, true);
+  setTimeout(function() {
+    if (window.kinettoReady) return;
+    const bar = document.createElement('div');
+    bar.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:99;background:#ffcdd2;color:#000;padding:10px;font-size:12px';
+    bar.textContent = 'kinetto could not start. ' + (problem || 'check js/firebase-config.js and the browser console (F12).');
+    document.body.appendChild(bar);
+  }, 8000);
+})();

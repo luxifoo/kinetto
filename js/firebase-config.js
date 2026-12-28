@@ -1,10 +1,10 @@
 export const firebaseConfig = {
-  "apiKey": "PASTE_HERE",
-  "authDomain": "PASTE_HERE",
-  "projectId": "PASTE_HERE",
-  "storageBucket": "PASTE_HERE",
-  "messagingSenderId": "PASTE_HERE",
-  "appId": "PASTE_HERE",
-  "measurementId": "PASTE_HERE"
+  "apiKey": "AIzaSyBmam_IOOEn_EPbjcZBc9xBVsbHlyVMv-I",
+  "authDomain": "kinettonet.firebaseapp.com",
+  "projectId": "kinettonet",
+  "storageBucket": "kinettonet.firebasestorage.app",
+  "messagingSenderId": "746749263299",
+  "appId": "1:746749263299:web:831a9e3a51af54e5d1d176",
+  "measurementId": "G-BG8E01EXR1"
 };
-export const OWNER = "PASTE_YOUR_UID";
+export const OWNER = "ATFqf5YPzmQt5pP11KYN0E78mzy1";
