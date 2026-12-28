@@ -1,4 +1,3 @@
-const OWNER = 'ATFqf5YPzmQt5pP11KYN0E78mzy1';
 const data_ = name => collection(db, 'artifacts', appId, 'public', 'data', name);
 const adminsRef = data_('admins'), statusRef = data_('status'), badgesRef = data_('badges'), noticesRef = data_('notices'), adsRef = data_('ads'), msgRef = data_('messages'), notifRef = data_('notifications');
 let admins = new Set(), statuses = {}, badges = {}, notices = [], stopNotifs = null, adList = null;

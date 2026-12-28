@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>submit a post | kinetto</title>
+<meta name="description" content="post something.">
+<meta property="og:site_name" content="kinetto">
+<meta property="og:type" content="website">
+<meta property="og:title" content="submit a post | kinetto">
+<meta property="og:description" content="post something.">
+<meta property="og:image" content="https://file.garden/axpNlRYXFW0k6706/kinettofavicon.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" type="image/png" href="https://file.garden/axpNlRYXFW0k6706/kinettofavicon.png">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="page-shell">
+  <div class="top-bar">
+    <details id="mySubsMenu"><summary>my subkinettos ▼</summary><div class="my-subs" id="mySubs"></div></details>
+    <span>-</span><a href="/home" data-route="/home">home</a>
+    <span>-</span><a href="/popular" data-route="/popular">popular</a>
+    <span>-</span><a href="/all" data-route="/all">all</a>
+    <span>-</span><a href="/mod" data-route="/mod">mod</a>
+    <span>-</span><a href="/friends" data-route="/friends">friends</a>
+    <span>-</span><a href="/following" data-route="/following">following</a>
+    <span>-</span><a href="/users" data-route="/users">users</a>
+    <a href="/admin" data-route="/admin" id="adminLink" style="display:none">⚙ admin panel</a>
+    <span>|</span>
+    <div id="randomSubs"></div>
+  </div>
+  <header class="site-header" id="kinettoHeader">
+    <a href="https://kinetto.net/home" data-route="/home" class="logo-link">
+      <img src="https://file.garden/axpNlRYXFW0k6706/logobetterkindaithink" alt="kinetto" class="logo-img">
+    </a>
+    <span class="header-page-title" id="headerPageTitle"></span>
+    <nav class="header-nav-groups" aria-label="Primary navigation">
+      <ul class="tab-bar main-tab-bar" role="tablist">
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-route="/hot">hot</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-route="/new">new</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-route="/rising">rising</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-route="/controversial">controversial</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-route="/top">top</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-route="/global-chat">global chat</button></li>
+      </ul>
+      <ul class="tab-bar entity-tab-bar" role="tablist">
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-sort="hot">hot</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-sort="new">new</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-sort="rising">rising</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-sort="controversial">controversial</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-sort="top">top</button></li>
+      </ul>
+      <ul class="tab-bar profile-tab-bar" role="tablist">
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-ptab="overview">overview</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-ptab="comments">comments</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-ptab="submitted">submitted</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-ptab="upvoted">upvoted</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-ptab="downvoted">downvoted</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-ptab="saved">saved</button></li>
+      </ul>
+      <ul class="tab-bar prefs-tab-bar" role="tablist">
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-route="/prefs">account</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-route="/prefs/privacy">privacy &amp; safety</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-route="/prefs/appearance">appearance</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-route="/prefs/friends">friends</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-route="/prefs/blocked">blocked</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn" data-route="/prefs/password">password/email</button></li>
+        <li role="presentation"><button type="button" role="tab" aria-selected="false" class="tab-btn delete-tab" data-route="/prefs/delete">delete</button></li>
+      </ul>
+    </nav>
+    <div class="auth-box" id="kinettoAuthBox">want to join? <a href="https://kinetto.net/register" data-route="/register" class="register-link">register</a> in seconds | or <a href="https://kinetto.net/login" data-route="/login" class="login-link">login</a></div>
+  </header>
+  <div id="statusNotice" role="alert"></div>
+  <main class="page-main" id="kinettoMain">
+    <div class="register-panel" id="registerPanel" aria-label="register panel"></div>
+    <div class="left-column">
+      <div class="info-banner" id="kinettoInfoBanner">
+        <div class="info-banner-content">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/d/d8/Information_yellow.svg" alt="info" class="info-icon">
+          <p class="info-text">kinetto is a place where you can post text, or media content, however you like! give it a try!</p>
+        </div>
+        <button type="button" class="dismiss-banner-btn" id="dismissInfoBannerBtn" aria-label="dismiss">x</button>
+      </div>
+      <div id="notices"></div>
+      <div id="feed"></div>
+      <p class="empty-posts-msg" id="emptyPostsMsg">there seems to be nothing here</p>
+    </div>
+    <div class="sidebar-column">
+      <form class="search-box" role="search" id="searchForm" onsubmit="return false;">
+        <input type="text" class="search-input" id="searchInput" placeholder="search kinetto" aria-label="search kinetto">
+        <button type="submit" class="search-icon-btn" aria-label="search">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.5"></circle>
+            <line x1="10.5" y1="10.5" x2="14" y2="14"></line>
+          </svg>
+        </button>
+      </form>
+      <div id="sideExtra"></div>
+      <div id="sideDefault">
+      <button type="button" class="sidebar-action-btn" data-route="/submit">Submit a post</button>
+      <button type="button" class="sidebar-action-btn" data-route="/subkinettos/create">Create your own subkinetto</button>
+      <div class="subkinetto-notes">
+        <p class="subkinetto-note">...for your movement</p>
+        <p class="subkinetto-note">...for your Minecraft server</p>
+      </div>
+      <div class="ad-box"></div>
+      <p class="ad-label"><a href="/ads/submit" data-route="/ads/submit">[submit your ad here]</a></p>
+      </div>
+    </div>
+  </main>
+  <section class="chat-view" id="kinettoChatView" aria-label="Global chat">
+    <div class="info-banner" id="chatBanner">
+      <div class="info-banner-content">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/d/d8/Information_yellow.svg" alt="info" class="info-icon">
+        <p class="info-text">this global chat gets entirely reset every 12 hours to prevent storage costs and other stuff. just a heads up for when you're confused as to why you can't find your message from weeks ago.</p>
+      </div>
+      <button type="button" class="dismiss-banner-btn" aria-label="dismiss" onclick="this.parentElement.classList.add('is-hidden')">x</button>
+    </div>
+    <div class="chat-box" id="chatBox" aria-live="polite"></div>
+    <form class="chat-form" id="chatForm">
+      <input type="text" class="chat-input" id="chatInput" maxlength="500" autocomplete="off" placeholder="log in to chat" aria-label="chat message" disabled>
+      <button type="submit" class="chat-send" id="chatSend" disabled>send</button>
+    </form>
+  </section>
+  <section class="user-view" id="kinettoUserView" aria-label="User"></section>
+  <section class="user-view" id="kinettoFormView" aria-label="Create"></section>
+  <section class="prefs-view" id="kinettoPrefsView" aria-label="Preferences"></section>
+  <section class="register-view" id="kinettoRegisterView" aria-label="Register">
+    <div class="register-stack">
+      <b id="inviteNote"></b>
+      <div class="regular-ass-normal-blue-box">
+        <div>
+          <p class="register-field-title">username</p>
+          <p class="register-field-subtext">the name you'll be known by for all eternity here on kinetto. choose wisely. please?</p>
+        </div>
+        <input type="text" id="regUsername" class="register-chunky-input" aria-label="username">
+      </div>
+      <div class="regular-ass-normal-blue-box">
+        <div>
+          <p class="register-field-title">display name</p>
+          <p class="register-field-subtext">this is where you can have a little more fun with your name. not too much though, we don't want you breakin the entire site</p>
+        </div>
+        <input type="text" id="regDisplayName" class="register-chunky-input" aria-label="display name">
+      </div>
+      <div class="regular-ass-normal-blue-box">
+        <div>
+          <p class="register-field-title">email</p>
+          <p class="register-field-subtext">how else would we contact you if you forget your password?</p>
+        </div>
+        <input type="email" id="regEmail" class="register-chunky-input" aria-label="email">
+      </div>
+      <div class="regular-ass-normal-blue-box">
+        <div>
+          <p class="register-field-title">password</p>
+          <p class="register-field-subtext">the thing that keeps your account safe. don't make it just abc123. seriously.</p>
+        </div>
+        <input type="password" id="regPassword" class="register-chunky-input" aria-label="password">
+      </div>
+      <div class="regular-ass-normal-blue-box">
+        <div>
+          <p class="register-field-title">date of birth</p>
+          <p class="register-field-subtext">this decides your fate, for some things for good or bad</p>
+        </div>
+        <input type="date" id="regDob" class="register-chunky-input" aria-label="date of birth">
+      </div>
+      <p class="auth-status-msg" id="regStatusMsg" role="status" aria-live="polite"></p>
+      <button type="button" id="registerSubmitBtn" class="register-submit-btn">register</button>
+    </div>
+  </section>
+  <section class="login-view" id="kinettoLoginView" aria-label="Login">
+    <div class="register-stack">
+      <div class="regular-ass-normal-blue-box">
+        <div>
+          <p class="register-field-title">username or email</p>
+          <p class="register-field-subtext">who are you again? type your username or email so we can let you back in</p>
+        </div>
+        <input type="text" id="loginIdentifier" class="register-chunky-input" aria-label="username or email">
+      </div>
+      <div class="regular-ass-normal-blue-box">
+        <div>
+          <p class="register-field-title">password</p>
+          <p class="register-field-subtext">you remember this, right?</p>
+        </div>
+        <input type="password" id="loginPassword" class="register-chunky-input" aria-label="password">
+      </div>
+      <div class="login-options-row">
+        <label class="remember-me-label">
+          <input type="checkbox" id="rememberMeCheckbox">
+          remember me
+        </label>
+        <a href="#forgot-password" id="forgotPasswordLink" class="login-help-link">forgot password</a>
+        <a href="#forgot-username" id="forgotUsernameLink" class="login-help-link">forgot username</a>
+      </div>
+      <p class="auth-status-msg" id="loginStatusMsg" role="status" aria-live="polite"></p>
+      <button type="button" id="loginSubmitBtn" class="register-submit-btn">login</button>
+    </div>
+  </section>
+  <footer class="site-footer" aria-label="Footer">
+    <div class="footer-group">
+      <span class="footer-title">about</span>
+      <a href="https://kinetto.net/about" data-route="/about" class="footer-link">about</a>
+      <a href="https://kinetto.net/blog" data-route="/blog" class="footer-link">blog</a>
+      <a href="https://kinetto.net/contact" data-route="/contact" class="footer-link">contact</a>
+    </div>
+    <span class="footer-break" aria-hidden="true"></span>
+    <div class="footer-group">
+      <span class="footer-title">help</span>
+      <a href="https://kinetto.net/rules" data-route="/rules" class="footer-link">rules</a>
+      <a href="https://kinetto.net/faq" data-route="/faq" class="footer-link">faq</a>
+      <a href="https://kinetto.net/privacy" data-route="/privacy" class="footer-link">privacy policy</a>
+      <a href="https://kinetto.net/terms" data-route="/terms" class="footer-link">terms</a>
+    </div>
+    <span class="footer-break" aria-hidden="true"></span>
+    <div class="footer-group">
+      <a href="https://ko-fi.com/Intergalaxity" target="_blank" rel="noopener" class="footer-link donate-link">donate</a>
+    </div>
+  </footer>
+</div>
+<script src="/js/router.js"></script>
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>

@@ -44,12 +44,10 @@ ${body}<script src="/js/router.js"></script>
 </html>
 `;
 
-fs.rmSync('dist', { recursive: true, force: true });
-fs.cpSync('static', 'dist', { recursive: true });
 for (const [name, meta] of Object.entries(pages)) {
-  const file = path.join('dist', name + '.html');
+  const file = name + '.html';
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, render(name, meta));
 }
 const app = fs.readdirSync('src/js').sort().map(file => fs.readFileSync(path.join('src/js', file), 'utf8')).join('\n');
-fs.writeFileSync('dist/js/app.js', app);
+fs.writeFileSync('js/app.js', app);

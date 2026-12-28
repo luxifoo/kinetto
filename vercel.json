@@ -1,0 +1,17 @@
+{
+  "buildCommand": "node build.js",
+  "outputDirectory": ".",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/u/:id", "destination": "/api/og?type=u&id=:id" },
+    { "source": "/u/:id/:tab", "destination": "/api/og?type=u&id=:id" },
+    { "source": "/k/:id", "destination": "/api/og?type=k&id=:id" },
+    { "source": "/k/:id/:sort", "destination": "/api/og?type=k&id=:id" },
+    { "source": "/post/:id", "destination": "/api/og?type=post&id=:id" },
+    { "source": "/:id([a-z0-9]{7})", "destination": "/api/og?type=post&id=:id" },
+    { "source": "/prefs/:path*", "destination": "/prefs" },
+    { "source": "/messages/:path*", "destination": "/messages" },
+    { "source": "/(.*)", "destination": "/" }
+  ]
+}

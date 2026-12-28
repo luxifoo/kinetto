@@ -1,3 +1,4 @@
+import { firebaseConfig, OWNER } from "/js/firebase-config.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import {
   getAuth,
@@ -37,10 +38,6 @@ import {
 
 import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
 
-const _cfg = atob(
-  "eyJhcGlLZXkiOiJBSXphU3lCbWFtX0lPT0VuX0VQYmpjWkJjOXhCVnNiSGx5Vk12LUkiLCJhdXRoRG9tYWluIjoia2luZXR0b25ldC5maXJlYmFzZWFwcC5jb20iLCJwcm9qZWN0SWQiOiJraW5ldHRvbmV0Iiwic3RvcmFnZUJ1Y2tldCI6ImtpbmV0dG9uZXQuZmlyZWJhc2VzdG9yYWdlLmFwcCIsIm1lc3NhZ2luZ1NlbmRlcklkIjoiNzQ2NzQ5MjYzMjk5IiwiYXBwSWQiOiIxOjc0Njc0OTI2MzI5OTp3ZWI6ODMxYTllM2E1MWFmNTRlNWQxZDE3NiIsIm1lYXN1cmVtZW50SWQiOiJHLUJHOEUwMUVYUjEifQ=="
-);
-const firebaseConfig = JSON.parse(_cfg);
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'kinettonet';
 
 const app = initializeApp(firebaseConfig);

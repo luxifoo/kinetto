@@ -1,4 +1,4 @@
-const BASE = 'https://firestore.googleapis.com/v1/projects/kinettonet/databases/(default)/documents/artifacts/kinettonet/public/data';
+let BASE = '';
 
 const plain = doc => Object.fromEntries(Object.entries(doc?.fields || {}).map(([key, value]) => [key, Object.values(value)[0]]));
 const get = async (folder, id) => {
@@ -37,6 +37,9 @@ async function describe(type, id) {
 
 module.exports = async (req, res) => {
   const { type, id } = req.query;
+  const config = await (await fetch(`https://${req.headers.host}/js/firebase-config.js`)).text();
+  const project = config.match(/"projectId": "([^"]+)"/)?.[1];
+  BASE = `https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents/artifacts/kinettonet/public/data`;
   const page = await fetch(`https://${req.headers.host}/`);
   let html = await page.text();
   try {
