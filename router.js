@@ -1,0 +1,127 @@
+(function() {
+  const buttons = document.querySelectorAll('.tab-btn');
+  const $ = function(id) { return document.getElementById(id); };
+  const siteHeader = $('kinettoHeader');
+  const authBoxEl = $('kinettoAuthBox');
+
+  function updateHeaderAuthPadding() {
+    siteHeader.style.paddingRight = (authBoxEl.offsetWidth + 8) + 'px';
+  }
+  window.kinettoUpdateHeaderPadding = updateHeaderAuthPadding;
+  window.addEventListener('resize', updateHeaderAuthPadding);
+
+  function setActiveTabByRoute(route) {
+    buttons.forEach(function(item) {
+      const active = item.getAttribute('data-route') === route;
+      item.classList.toggle('is-active', active);
+      item.setAttribute('aria-selected', String(active));
+    });
+  }
+
+  let scope = 'home';
+  let sort = 'hot';
+
+  function syncRouteView(route) {
+    const parts = route.split('/');
+    const head = parts[1];
+    const isRegister = head === 'register';
+    const isLogin = head === 'login';
+    const isChat = head === 'global-chat';
+    const isPrefs = head === 'prefs';
+    const isUser = head === 'u';
+    const isEntity = isUser || head === 'k';
+    const isForm = ['submit', 'subkinettos', 'about', 'admin', 'messages', 'notifications', 'ads'].includes(head);
+    const isTitled = isRegister || isLogin || isForm;
+    if (['hot', 'new', 'rising', 'controversial', 'top'].includes(head)) sort = head;
+    if (['home', 'popular', 'all', 'mod', 'friends', 'following', 'users'].includes(head)) {
+      scope = head;
+      sort = 'hot';
+    }
+    const base = '/' + head + '/' + parts[2];
+    const entitySort = parts[3] || (isUser ? 'overview' : 'hot');
+    if (isEntity) {
+      document.querySelectorAll('[data-sort]').forEach(function(b) {
+        b.setAttribute('data-route', base + '/' + b.dataset.sort);
+      });
+      document.querySelectorAll('[data-ptab]').forEach(function(b) {
+        b.setAttribute('data-route', base + '/' + b.dataset.ptab);
+      });
+    }
+    document.body.classList.toggle('user-open', isUser);
+    document.body.dataset.route = route;
+    document.body.dataset.scope = scope;
+    document.body.dataset.sort = isEntity ? entitySort : sort;
+    document.body.classList.toggle('register-open', isTitled);
+    document.body.classList.toggle('chat-open', isChat);
+    document.body.classList.toggle('entity-open', isEntity);
+    document.body.classList.toggle('prefs-open', isPrefs);
+    $('kinettoMain').classList.toggle('is-hidden', isTitled || isChat || isPrefs || isUser);
+    $('kinettoRegisterView').classList.toggle('is-active', isRegister);
+    $('kinettoLoginView').classList.toggle('is-active', isLogin);
+    $('kinettoChatView').classList.toggle('is-active', isChat);
+    $('kinettoUserView').classList.toggle('is-active', isUser);
+    $('kinettoFormView').classList.toggle('is-active', isForm);
+    $('kinettoPrefsView').classList.toggle('is-active', isPrefs);
+    const titles = { register: 'REGISTER', login: 'LOGIN', prefs: 'PREFERENCES', submit: 'SUBMIT', subkinettos: 'CREATE', about: 'ABOUT', admin: 'ADMIN', messages: 'MESSAGES', notifications: 'NOTIFICATIONS', ads: 'ADS' };
+    $('headerPageTitle').textContent = isEntity ? head + '/' + decodeURIComponent(parts[2]) : (titles[head] || '');
+    let active = '/' + sort;
+    if (isEntity) active = base + '/' + entitySort;
+    if (isPrefs) active = route.replace('/appearance/profile', '/appearance');
+    if (isChat) active = route;
+    setActiveTabByRoute(isTitled ? '' : active);
+    document.querySelectorAll('.top-bar a').forEach(function(a) {
+      a.classList.toggle('on', a.getAttribute('data-route') === (isEntity ? base : '/' + scope));
+    });
+    $('mySubsMenu').open = false;
+    if (isChat) $('chatBox').scrollTop = $('chatBox').scrollHeight;
+    window.dispatchEvent(new Event('kroute'));
+    updateHeaderAuthPadding();
+  }
+
+  function applyCleanRoute(route) {
+    if (!route) return;
+    syncRouteView(route);
+    try {
+      if (window.location.protocol !== 'file:') {
+        window.history.replaceState({ kinettoRoute: route }, '', route);
+      }
+    } catch (err) {}
+  }
+
+  buttons.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      applyCleanRoute(btn.getAttribute('data-route'));
+    });
+  });
+
+  document.querySelectorAll('.sidebar-action-btn[data-route]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      applyCleanRoute(btn.getAttribute('data-route'));
+    });
+  });
+
+  document.addEventListener('click', function(event) {
+    const link = event.target.closest('a[data-route]');
+    if (!link) return;
+    event.preventDefault();
+    applyCleanRoute(link.getAttribute('data-route'));
+  });
+
+  const storageKey = 'kinetto_info_banner_dismissed_v1';
+  const banner = $('kinettoInfoBanner');
+
+  try {
+    if (localStorage.getItem(storageKey) === 'true') banner.classList.add('is-hidden');
+  } catch (err) {}
+
+  $('dismissInfoBannerBtn').addEventListener('click', function() {
+    banner.classList.add('is-hidden');
+    try {
+      localStorage.setItem(storageKey, 'true');
+    } catch (err) {}
+  });
+
+  const path = window.location.pathname;
+  syncRouteView(/^\/(home|popular|all|mod|friends|following|users|search|new|rising|controversial|top|global-chat|prefs|u|k|submit|subkinettos|register|login|about|post|admin|messages|notifications|ads)(\/|$)|^\/(?=[a-z]*\d)[a-z0-9]{7}$/.test(path) ? path : '/home');
+  window.kinettoApplyCleanRoute = applyCleanRoute;
+})();

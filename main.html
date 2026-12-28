@@ -1,0 +1,38 @@
+  <div id="statusNotice" role="alert"></div>
+  <main class="page-main" id="kinettoMain">
+    <div class="register-panel" id="registerPanel" aria-label="register panel"></div>
+    <div class="left-column">
+      <div class="info-banner" id="kinettoInfoBanner">
+        <div class="info-banner-content">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/d/d8/Information_yellow.svg" alt="info" class="info-icon">
+          <p class="info-text">kinetto is a place where you can post text, or media content, however you like! give it a try!</p>
+        </div>
+        <button type="button" class="dismiss-banner-btn" id="dismissInfoBannerBtn" aria-label="dismiss">x</button>
+      </div>
+      <div id="notices"></div>
+      <div id="feed"></div>
+      <p class="empty-posts-msg" id="emptyPostsMsg">there seems to be nothing here</p>
+    </div>
+    <div class="sidebar-column">
+      <form class="search-box" role="search" id="searchForm" onsubmit="return false;">
+        <input type="text" class="search-input" id="searchInput" placeholder="search kinetto" aria-label="search kinetto">
+        <button type="submit" class="search-icon-btn" aria-label="search">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.5"></circle>
+            <line x1="10.5" y1="10.5" x2="14" y2="14"></line>
+          </svg>
+        </button>
+      </form>
+      <div id="sideExtra"></div>
+      <div id="sideDefault">
+      <button type="button" class="sidebar-action-btn" data-route="/submit">Submit a post</button>
+      <button type="button" class="sidebar-action-btn" data-route="/subkinettos/create">Create your own subkinetto</button>
+      <div class="subkinetto-notes">
+        <p class="subkinetto-note">...for your movement</p>
+        <p class="subkinetto-note">...for your Minecraft server</p>
+      </div>
+      <div class="ad-box"></div>
+      <p class="ad-label"><a href="/ads/submit" data-route="/ads/submit">[submit your ad here]</a></p>
+      </div>
+    </div>
+  </main>
