@@ -263,3 +263,32 @@ html.is-phone .dm { flex-direction: column; height: calc(100vh - 170px); }
 html.is-phone .dm-list { width: 100%; max-height: 35%; border-right: none; border-bottom: 1px solid #000000; }
 html.is-phone .bubble { max-width: 85%; }
 html.is-phone .site-footer { padding-bottom: 16px; }
+.identity > div { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.identity h2 { font-size: 18px; }
+.identity .avatar, .identity .follow-btn { flex-shrink: 0; }
+.profile-main .post, .profile-comment { padding: 12px 0; }
+.profile-comment .post-body { margin: 6px 0; font-size: 13px; }
+.md { font-size: 13px; line-height: 1.5; margin: 6px 0; overflow-wrap: anywhere; }
+.md p, .md ul, .md ol, .md blockquote, .md pre, .md h3, .md h4, .md h5 { margin: 6px 0; }
+.md blockquote { border-left: 3px solid #cccccc; padding-left: 8px; color: #555555; }
+.md pre, .md code { background: #f2f2f2; font-family: monospace; }
+.md pre { padding: 8px; overflow-x: auto; }
+.flair { background: #e8f5e9; border: 1px solid #4caf50; color: #2e7d32; font-size: 10px; padding: 0 5px; margin-left: 6px; }
+.rules { margin: 0; padding-left: 18px; }
+.css-editor { font-family: monospace; height: 160px; }
+.suggest { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+.note { border-bottom: 1px solid #dddddd; padding: 8px; max-width: 700px; font-size: 12px; }
+.note.unread { background: #fff9c4; }
+.bubble img, .bubble video { display: block; max-width: 100%; max-height: 260px; margin-bottom: 4px; }
+.attach { display: flex; align-items: center; padding: 0 8px; cursor: pointer; }
+.dm-file { width: 90px; font-size: 10px; margin-left: 4px; }
+.auth-icon-link { font-size: 12px; }
+.view-toggle { border: none; background: none; color: #336699; font-size: 11px; cursor: pointer; }
+#maintenance { position: fixed; inset: 0; z-index: 1000; background: #ffffff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+#maintenance img { height: 110px; }
+.pages { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 12px 0; }
+.pages button { border: 1px solid #336699; background: #ffffff; color: #336699; padding: 3px 9px; cursor: pointer; }
+.pages button.on { background: #336699; color: #ffffff; font-weight: 700; }
+.signature { max-width: 600px; max-height: 160px; overflow: hidden; margin: 10px 0; overflow-wrap: anywhere; }
+.signature > * { margin: 0; }
+.line-report { border: none; background: none; padding: 0; color: #bbbbbb; font-size: 9px; cursor: pointer; }

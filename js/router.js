@@ -1,9 +1,21 @@
 (function() {
   const agent = navigator.userAgent;
   const small = Math.min(window.screen.width, window.screen.height) <= 600;
-  if (/iPhone|iPod|Android.*Mobile|Mobi/.test(agent) || (small && window.matchMedia('(pointer: coarse)').matches)) {
-    document.documentElement.classList.add('is-phone');
-  }
+  const detected = /iPhone|iPod|Android.*Mobile|Mobi/.test(agent) || (small && window.matchMedia('(pointer: coarse)').matches);
+  let chosen = null;
+  try { chosen = localStorage.getItem('kinetto_view'); } catch (err) {}
+  const phone = chosen ? chosen === 'mobile' : detected;
+  document.documentElement.classList.toggle('is-phone', phone);
+  if (!phone && detected) document.querySelector('meta[name="viewport"]').setAttribute('content', 'width=1100');
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'view-toggle';
+  toggle.textContent = phone ? 'switch to desktop view' : 'switch to mobile view';
+  toggle.onclick = function() {
+    try { localStorage.setItem('kinetto_view', phone ? 'desktop' : 'mobile'); } catch (err) {}
+    window.location.reload();
+  };
+  document.querySelector('.site-footer').appendChild(toggle);
 })();
 (function() {
   const buttons = document.querySelectorAll('.tab-btn');
@@ -73,7 +85,7 @@
     $('headerPageTitle').textContent = isEntity ? head + '/' + decodeURIComponent(parts[2]) : (titles[head] || '');
     let active = '/' + sort;
     if (isEntity) active = base + '/' + entitySort;
-    if (isPrefs) active = route.replace('/appearance/profile', '/appearance');
+    if (isPrefs) active = route.replace(/\/appearance\/(profile|signature)/, '/appearance');
     if (isChat) active = route;
     setActiveTabByRoute(isTitled ? '' : active);
     document.querySelectorAll('.top-bar a').forEach(function(a) {
@@ -89,8 +101,8 @@
     if (!route) return;
     syncRouteView(route);
     try {
-      if (window.location.protocol !== 'file:') {
-        window.history.replaceState({ kinettoRoute: route }, '', route);
+      if (window.location.protocol !== 'file:' && window.location.pathname !== route) {
+        window.history.pushState({ kinettoRoute: route }, '', route);
       }
     } catch (err) {}
   }
@@ -131,6 +143,10 @@
   const path = window.location.pathname;
   syncRouteView(/^\/(home|popular|all|mod|friends|following|users|search|new|rising|controversial|top|global-chat|prefs|u|k|submit|subkinettos|register|login|about|post|admin|messages|notifications|ads)(\/|$)|^\/(?=[a-z]*\d)[a-z0-9]{7}$/.test(path) ? path : '/home');
   window.kinettoApplyCleanRoute = applyCleanRoute;
+  window.addEventListener('popstate', function() {
+    const current = window.location.pathname;
+    syncRouteView(current === '/' ? '/home' : current);
+  });
 })();
 (function() {
   let problem = '';

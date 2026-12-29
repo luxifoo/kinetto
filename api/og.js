@@ -32,9 +32,14 @@ async function describe(type, id) {
     if (sub?.type === 'private') return null;
     const author = await get('users', post.uid);
     const where = post.sub ? `k/${post.sub}` : 'their profile';
-    const about = `submitted by u/${author?.username || 'deleted'} to ${where}`;
-    const extra = post.spoiler ? '' : post.body || post.link || '';
-    return { title: post.title, description: `${about}${extra ? ' · ' + extra : ''}`.slice(0, 200), image: post.isVideo || post.blur || post.spoiler ? null : post.media };
+    const points = (post.up?.values?.length || 0) - (post.down?.values?.length || 0);
+    const comments = Number(post.commentCount || 0);
+    const about = `${post.sub ? 'k/' + post.sub : 'self'} · u/${author?.username || 'deleted'} · ${points} point${points === 1 ? '' : 's'} · ${comments} comment${comments === 1 ? '' : 's'}`;
+    let extra = '';
+    if (!post.spoiler && post.body) extra = post.body.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_~`#>]/g, '').replace(/\s+/g, ' ').trim();
+    else if (!post.spoiler && post.link) extra = 'link to ' + post.link.replace(/^https?:\/\/(www\.)?/, '').split('/')[0];
+    const short = extra.length > 140 ? extra.slice(0, 137).trimEnd() + '...' : extra;
+    return { title: post.title, description: short ? `${about}\n${short}` : about, image: post.isVideo || post.blur || post.spoiler ? null : post.media };
   }
   if (type === 'k') {
     const sub = await get('subkinettos', id.toLowerCase());
