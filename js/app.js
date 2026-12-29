@@ -30,6 +30,8 @@ import {
   where,
   orderBy,
   onSnapshot,
+  limit,
+  startAfter,
   arrayUnion,
   arrayRemove,
   increment,
@@ -403,7 +405,7 @@ const reauth = password => reauthenticateWithCredential(me(), EmailAuthProvider.
 const background = url => { document.body.style.backgroundImage = url ? `url(${JSON.stringify(url)})` : ''; document.body.classList.toggle('has-bg', Boolean(url)); };
 
 async function userList(title, ids, label, action) {
-  const people = await Promise.all(ids.map(async id => [id, await load(id)]));
+  const people = await Promise.all(ids.filter(id => !shadowed(id)).map(async id => [id, await load(id)]));
   return box(title, ...(people.length ? people.map(([id, p]) => el('div', {}, p ? link('/u/' + p.username, p.username) : 'deleted user', ' ', btn(label, async () => { await action(id); await render(); }))) : ['nobody yet']));
 }
 
@@ -418,9 +420,7 @@ async function prefs(route, data) {
   const uid = me().uid;
   const tab = route.split('/')[2] || 'account';
   if (tab === 'account') {
-    const place = input('text', data.country || '');
-    return [row('location', 'the country shown on your profile', place),
-      btn('save', async () => { await save({ country: place.value.trim() }); alert('saved'); })];
+    return [row('location', '', input('text'))];
   }
   if (tab === 'privacy') {
     const toggle = (key, label, sub, text) => {
@@ -542,7 +542,7 @@ async function profile(route) {
   if (!p || shadowed(p.uid)) return [el('p', { className: 'empty-posts-msg', textContent: 'there seems to be nothing here' })];
   const mine = me()?.uid === p.uid;
   const [followers, a, b] = await Promise.all([rels('to', p.uid, 'follow'), rels('from', p.uid, 'friend'), rels('to', p.uid, 'friend')]);
-  const friends = [...a.map(r => r.to), ...b.map(r => r.from)];
+  const friends = [...a.map(r => r.to), ...b.map(r => r.from)].filter(id => !shadowed(id));
   const hidden = p.isPrivate && !mine && !friends.includes(me()?.uid);
   const following = followers.some(r => r.from === me()?.uid);
   const need = action => async () => {
@@ -584,18 +584,18 @@ async function profile(route) {
   const date = v => v ? new Date(v).toLocaleDateString() : 'unknown';
   const points = (value, label) => el('div', { className: 'points' }, el('b', { textContent: value }), el('span', { textContent: label }));
   const side = el('div', { className: 'profile-side' },
+    statuses[p.uid]?.banned && el('div', { className: 'banned-box', textContent: 'this account has been banned' }),
     el('div', { className: 'card' },
       el('div', { className: 'identity' },
         p.avatar && el('img', { src: p.avatar, className: 'avatar', alt: '' }),
         el('div', {}, el('h2', { textContent: p.displayName || p.username }), el('div', {}, 'u/', nameTag(p.uid, p.username))),
         !mine && Object.assign(follow(), { className: 'follow-btn' + (following ? ' on' : ''), textContent: following ? 'following' : 'follow' })),
-      points(own.reduce((sum, x) => sum + score(x), 0), 'post points'),
-      points(said.reduce((sum, x) => sum + score(x), 0), 'comment points'),
+      points(own.reduce((sum, x) => sum + karma(x), 0), 'post points'),
+      points(said.reduce((sum, x) => sum + karma(x), 0), 'comment points'),
       el('small', { textContent: `kinettor for ${since(p.createdAt)} · last login ${date(p.lastLogin)} · ${Date.now() - p.lastSeen < 120000 ? 'online' : 'offline'}` }),
-      el('div', { textContent: `${followers.length} followers · ${friends.length} friends` })),
+      el('div', { textContent: `${followers.filter(r => !shadowed(r.from)).length} followers · ${friends.length} friends` })),
     hidden && card('private', 'this profile is private'),
     !hidden && p.bio && card('bio', rich('div', p.bio, 'bio')),
-    !hidden && p.country && card('country', p.country),
     ...(hidden ? [] : FIELDS.filter(f => p.details?.[f]).map(f => card(f, rich('div', p.details[f], 'post-body')))),
     !hidden && p.links?.length > 0 && card('links', ...p.links.filter(u => /^https?:\/\//.test(u)).map(u => el('div', {}, el('a', { href: u, textContent: u, target: '_blank', rel: 'noopener noreferrer nofollow' })))),
     !mine && Object.assign(box('Connect with ' + p.username,
@@ -603,6 +603,7 @@ async function profile(route) {
       btn('Share user', async () => { await navigator.clipboard.writeText(location.origin + '/u/' + p.username); alert('link copied'); }),
       btn('Block user', need(async () => { await relate('block', me().uid, p.uid); await unrelate('friend', me().uid, p.uid); await unrelate('friend', p.uid, me().uid); })),
       follow(),
+      report('user', p.uid, '/u/' + p.username),
       btn('Send friend request', need(() => sendRequest(p.uid)))), { className: 'blue-card connect' }),
     card(`subkinettos ${p.username} is moderator in`, ...(modded.length ? modded.map(n => el('div', {}, link('/k/' + n, 'k/' + n))) : ['none yet'])),
     card('trophy case', ...(p.trophies?.length ? p.trophies.map(t => el('div', { textContent: '🏆 ' + t })) : ['empty for now'])));
@@ -633,7 +634,9 @@ const visible = (posts, subs) => posts.filter(x => !shadowed(x.uid) && !subs.som
 const nothing = () => el('p', { className: 'empty-posts-msg', textContent: 'there seems to be nothing here' });
 const SORTS = ['hot', 'new', 'rising', 'controversial', 'top'];
 const docsOf = async q => (await getDocs(q)).docs.map(d => ({ ...d.data(), id: d.id }));
-const score = x => (x.up?.length || 0) - (x.down?.length || 0);
+const counted = ids => (ids || []).filter(id => !shadowed(id));
+const score = x => counted(x.up).length - counted(x.down).length;
+const karma = x => score({ up: (x.up || []).filter(id => id !== x.uid), down: (x.down || []).filter(id => id !== x.uid) });
 const hours = x => (Date.now() - x.createdAt) / 3600000;
 
 function sortPosts(posts, sort) {
@@ -653,12 +656,13 @@ const isMod = info => isAdmin() || Boolean(me() && info && (info.ownerUid === me
 let mySaved = [];
 let myHidden = [];
 
-function voter(ref_, x) {
+function voter(ref_, x, after = () => {}) {
   const count = el('span');
   const up = el('button', { type: 'button', textContent: '▲', ariaLabel: 'upvote' });
   const down = el('button', { type: 'button', textContent: '▼', ariaLabel: 'downvote' });
   const paint = () => {
     count.textContent = score(x);
+    after();
     up.classList.toggle('on', Boolean(x.up?.includes(me()?.uid)));
     down.classList.toggle('on', Boolean(x.down?.includes(me()?.uid)));
   };
@@ -729,9 +733,26 @@ function linkPreview(url) {
     video && el('iframe', { className: 'link-frame', src: 'https://www.youtube-nocookie.com/embed/' + video, allowFullscreen: true, title: 'video' }));
 }
 
-function shareOwler(x) {
-  const a = el('a', { textContent: 'share on owler', target: '_blank', rel: 'noopener', href: 'https://owler.lol/home?status=' + encodeURIComponent(`${x.title} ${location.origin + postUrl(x.id)} via @kinetto`) });
-  return a;
+function shareMenu(x) {
+  const url = location.origin + postUrl(x.id);
+  const u = encodeURIComponent(url);
+  const t = encodeURIComponent(x.title);
+  const both = encodeURIComponent(`${x.title} ${url}`);
+  const sites = [
+    ['owler', 'https://owler.lol/home?status=' + encodeURIComponent(`${x.title} ${url} via @kinetto`)],
+    ['x', `https://twitter.com/intent/tweet?text=${t}&url=${u}`],
+    ['bluesky', `https://bsky.app/intent/compose?text=${both}`],
+    ['reddit', `https://www.reddit.com/submit?url=${u}&title=${t}`],
+    ['facebook', `https://www.facebook.com/sharer/sharer.php?u=${u}`],
+    ['tumblr', `https://www.tumblr.com/widgets/share/tool?canonicalUrl=${u}&title=${t}`],
+    ['whatsapp', `https://wa.me/?text=${both}`],
+    ['telegram', `https://t.me/share/url?url=${u}&text=${t}`],
+    ['email', `mailto:?subject=${t}&body=${u}`]
+  ];
+  return el('details', { className: 'share' }, el('summary', { textContent: 'share' }),
+    el('div', { className: 'share-list' },
+      ...sites.map(([name, href]) => el('a', { textContent: name, href, target: '_blank', rel: 'noopener' })),
+      btn('copy link', async () => { await navigator.clipboard.writeText(url); alert('link copied'); })));
 }
 
 function postCard(x, author) {
@@ -742,7 +763,7 @@ function postCard(x, author) {
   const thumb = x.media && !x.isVideo && el('img', { src: x.media, className: 'thumb' + (x.blur || x.spoiler ? ' blurred' : ''), alt: '' });
   return el('div', { className: 'post' }, voter(doc(postsRef, x.id), x), thumb,
     el('div', {}, title, domainTag(x), byline(x, author),
-      el('div', { className: 'actions' }, link(postUrl(x.id), `${x.commentCount || 0} comments`), toggleBtn('saved', x.id, 'save', 'unsave'), shareOwler(x))));
+      el('div', { className: 'actions' }, link(postUrl(x.id), `${x.commentCount || 0} comments`), toggleBtn('saved', x.id, 'save', 'unsave'), shareMenu(x), report('post', x.id, postUrl(x.id)))));
 }
 
 function composer(label, start, onSave) {
@@ -756,28 +777,33 @@ function composer(label, start, onSave) {
 function commentNode(c, all, names, post, info) {
   const slot = el('div');
   const mine = me()?.uid === c.uid;
-  const fold = el('button', { type: 'button', textContent: '[–]' });
-  const node = el('div', { className: 'comment' },
-    el('div', { className: 'meta' }, fold, ' ', nameTag(c.uid, c.deleted ? '' : names[c.uid]), ` · ${score(c)} points · ${since(c.createdAt)} ago${c.edited ? ' · edited' : ''}`),
-    el('div', { className: 'post' }, voter(doc(commentsRef, c.id), c), el('div', {},
+  const fold = el('button', { type: 'button', textContent: '[–]', className: 'fold' });
+  const points = el('span');
+  const paint = () => { points.textContent = ` ${score(c)} point${score(c) === 1 ? '' : 's'}`; };
+  paint();
+  const arrows = voter(doc(commentsRef, c.id), c, paint);
+  const replies = sortPosts(all.filter(x => x.parent === c.id && !shadowed(x.uid)), 'top').map(x => commentNode(x, all, names, post, info));
+  const node = el('div', { className: 'comment' }, arrows,
+    el('div', { className: 'comment-main' },
+      el('div', { className: 'meta' }, fold, ' ', nameTag(c.uid, c.deleted ? '' : names[c.uid]), points, ` · ${since(c.createdAt)} ago${c.edited ? ' · edited' : ''}`),
       rich('div', c.deleted ? '[deleted]' : c.text, 'post-body'),
       el('div', { className: 'actions' },
         !c.deleted && btn('reply', () => slot.replaceChildren(composer('reply', '', text => addComment(post, c.id, text)))),
+        !c.deleted && !mine && report('comment', c.id, postUrl(post.id)),
         !c.deleted && (mine || isAdmin()) && btn('edit', () => slot.replaceChildren(composer('save edit', c.text, async text => { await updateDoc(doc(commentsRef, c.id), { text, edited: true }); await render(); }))),
         !c.deleted && (mine || isMod(info)) && btn('delete', async () => {
           if (!confirm('delete this comment?')) return;
           await updateDoc(doc(commentsRef, c.id), { text: '', deleted: true });
           await render();
-        })))),
-    slot,
-    ...sortPosts(all.filter(x => x.parent === c.id && !shadowed(x.uid)), 'top').map(x => commentNode(x, all, names, post, info)));
+        })),
+      slot, ...replies));
   fold.onclick = () => { fold.textContent = node.classList.toggle('folded') ? '[+]' : '[–]'; };
   return node;
 }
 
 async function addComment(post, parent, text) {
   await addDoc(commentsRef, { postId: post.id, parent, uid: me().uid, text, createdAt: Date.now(), up: [me().uid], down: [] });
-  await updateDoc(doc(postsRef, post.id), { commentCount: increment(1) });
+  if (!statuses[me().uid]?.shadow) await updateDoc(doc(postsRef, post.id), { commentCount: increment(1) });
   const target = parent ? (await getDoc(doc(commentsRef, parent))).data()?.uid : post.uid;
   if (target) await notify(target, parent ? 'replied to your comment' : 'commented on your post', postUrl(post.id));
   await render();
@@ -787,6 +813,33 @@ async function namesFor(items) {
   const names = {};
   await Promise.all([...new Set(items.map(x => x.uid))].map(async id => { people[id] ??= await load(id); names[id] = people[id]?.username; }));
   return names;
+}
+
+const submitButtons = () => [sideButton('Submit a link', '/submit/link'), sideButton('Submit a text post', '/submit')];
+const reportsRef = collection(db, 'artifacts', appId, 'public', 'data', 'reports');
+const report = (kind, targetId, route) => btn('report', async () => {
+  if (!me()) return window.kinettoApplyCleanRoute('/login');
+  const reason = prompt('why are you reporting this?')?.trim();
+  if (!reason) return;
+  await setDoc(doc(reportsRef, `${me().uid}_${targetId}`), { kind, targetId, route, reason: reason.slice(0, 500), by: me().uid, createdAt: Date.now() });
+  alert('thanks, an admin will take a look');
+});
+
+async function reportQueue() {
+  const list = (await docsOf(reportsRef)).sort((a, b) => a.createdAt - b.createdAt);
+  const names = await namesFor(list.map(x => ({ uid: x.by })));
+  const close = async x => { await deleteDoc(doc(reportsRef, x.id)); await render(); };
+  return box(`reports (${list.length})`, ...(list.length ? list.map(x => el('div', { className: 'card' },
+    link(x.route, `reported ${x.kind}`),
+    el('div', { textContent: x.reason }),
+    el('div', { className: 'meta', textContent: `by ${names[x.by] || 'deleted'} · ${since(x.createdAt)} ago` }),
+    btn('dismiss', () => close(x)),
+    x.kind !== 'user' && btn('remove ' + x.kind, async () => {
+      if (!confirm('remove it?')) return;
+      if (x.kind === 'post') await deleteDoc(doc(postsRef, x.targetId));
+      else await updateDoc(doc(commentsRef, x.targetId), { text: '', deleted: true });
+      await close(x);
+    }))) : ['nothing to review']));
 }
 
 const sideButton = (label, route) => {
@@ -826,7 +879,7 @@ async function subPanel(info) {
       await render();
     } catch (err) { alert(err.message); }
   };
-  return [sideButton('Submit a post', '/submit'),
+  return [...submitButtons(),
     el('h2', {}, link('/k/' + info.name, 'k/' + info.name)),
     el('b', { textContent: info.title || info.name }),
     rich('div', info.description, 'post-body'), join,
@@ -862,7 +915,8 @@ async function postPage(id, subs) {
       btn('comment', () => box_.querySelector('textarea').focus()),
       (mine || isAdmin()) && btn('edit', () => slot.replaceChildren(composer('save edit', x.body || '', async text => { await updateDoc(doc(postsRef, id), { body: text }); await render(); }))),
       toggleBtn('saved', id, 'save', 'unsave'),
-      shareOwler(x),
+      shareMenu(x),
+      !mine && report('post', id, postUrl(id)),
       toggleBtn('hidden', id, 'hide', 'unhide'),
       power && btn('delete', async () => {
         if (!confirm('delete this post?')) return;
@@ -879,11 +933,12 @@ async function postPage(id, subs) {
     el('div', { textContent: `this post was submitted on ${new Date(x.createdAt).toLocaleDateString()}` }),
     el('div', {}, el('span', { className: 'big', textContent: score(x) }), ` points (${total ? Math.round((x.up?.length || 0) / total * 100) : 0}% upvoted)`),
     el('div', { className: 'short' }, 'shortlink:', el('input', { readOnly: true, value: short, ariaLabel: 'shortlink' }), btn('copy', () => navigator.clipboard.writeText(short))));
-  const panel = info ? (await subPanel(info)).slice(1) : [];
-  return { nodes: [article, box_, el('b', { textContent: `${all.length} comments` }), ...comments], side: [stats, sideButton('Submit a post', '/submit'), sideButton('Create your own subkinetto', '/subkinettos/create'), ...panel.filter(n => n.textContent !== 'Create your own subkinetto')] };
+  const panel = info ? (await subPanel(info)).slice(2) : [];
+  return { nodes: [article, box_, el('b', { textContent: `${all.filter(c => !shadowed(c.uid)).length} comment${all.filter(c => !shadowed(c.uid)).length === 1 ? "" : "s"}` }), ...comments], side: [stats, ...submitButtons(), sideButton('Create your own subkinetto', '/subkinettos/create'), ...panel.filter(n => n.textContent !== 'Create your own subkinetto')] };
 }
 
 async function postList(posts, sort) {
+  posts = posts.filter(x => !shadowed(x.uid));
   const names = await namesFor(posts);
   return sortPosts([...posts], sort).map(x => postCard(x, names[x.uid]));
 }
@@ -933,7 +988,8 @@ async function formNodes(route) {
     [...kinds.children].forEach(b => b.classList.toggle('on', b.textContent === kind));
   };
   kinds.append(btn('text', () => pick('text')), btn('link', () => pick('link')));
-  pick('text');
+  kinds.setAttribute('aria-label', 'post type');
+  pick(route.endsWith('/link') ? 'link' : 'text');
   const note = el('div');
   const showNote = async () => {
     const id = where_.value.trim().toLowerCase().replace(/^k\//, '');
@@ -984,10 +1040,11 @@ let feedTurn = 0;
 async function renderTopbar() {
   try {
     await auth.authStateReady();
+    await statusReady;
     const subs = await allSubs();
     const mine = me() ? (await load(me().uid))?.subs || [] : [];
     $('mySubs').replaceChildren(...(mine.length ? mine.map(n => link('/k/' + n, 'k/' + n)) : ['none followed yet']));
-    const random = subs.filter(k => k.type !== 'private').sort(() => Math.random() - 0.5).slice(0, 12);
+    const random = subs.filter(k => k.type !== 'private' && !shadowed(k.ownerUid)).sort(() => Math.random() - 0.5).slice(0, 12);
     $('randomSubs').replaceChildren(...random.map(k => link('/k/' + k.name, k.name)));
     const here = document.body.dataset.route.split('/').slice(0, 3).join('/');
     $('randomSubs').querySelectorAll('a').forEach(a => a.classList.toggle('on', a.dataset.route === here));
@@ -998,8 +1055,8 @@ async function searchNodes(term) {
   const needle = term.toLowerCase();
   const has = (...values) => values.some(v => String(v || '').toLowerCase().includes(needle));
   const [subs, people, posts] = await Promise.all([allSubs(), docsOf(usersRef), docsOf(postsRef)]);
-  const foundSubs = subs.filter(k => k.type !== 'private' && has(k.name, k.title, k.description));
-  const foundPeople = people.filter(u => u.username && has(u.username, u.displayName));
+  const foundSubs = subs.filter(k => k.type !== 'private' && !shadowed(k.ownerUid) && has(k.name, k.title, k.description));
+  const foundPeople = people.filter(u => u.username && !shadowed(u.uid) && has(u.username, u.displayName));
   const foundPosts = await postList(visible(posts, subs).filter(x => has(x.title, x.body)), 'top');
   return [el('h3', { textContent: `results for "${term}"` }),
     card('subkinettos', ...(foundSubs.length ? foundSubs.map(k => el('div', {}, link('/k/' + k.name, 'k/' + k.name))) : ['none'])),
@@ -1007,34 +1064,91 @@ async function searchNodes(term) {
     el('h3', { textContent: 'posts' }), ...(foundPosts.length ? foundPosts : [nothing()])];
 }
 
-async function feedPosts(subs) {
+const PAGE = 25;
+function pager(constraints) {
+  let cursor = null;
+  let done = false;
+  let everything = false;
+  return {
+    get done() { return done; },
+    async next() {
+      if (done) return [];
+      if (!everything) {
+        try {
+          const snap = await getDocs(query(postsRef, ...constraints, orderBy('createdAt', 'desc'), ...(cursor ? [startAfter(cursor)] : []), limit(PAGE)));
+          cursor = snap.docs[snap.docs.length - 1];
+          done = snap.docs.length < PAGE;
+          return snap.docs.map(d => ({ ...d.data(), id: d.id }));
+        } catch (err) {
+          if (err.code !== 'failed-precondition') throw err;
+          console.warn(err.message);
+          everything = true;
+        }
+      }
+      done = true;
+      return docsOf(query(postsRef, ...constraints));
+    }
+  };
+}
+
+async function pagedCards(constraints, filter) {
+  const source = pager(constraints);
+  const sort = document.body.dataset.sort;
+  let loaded = [];
+  const more = async () => {
+    const before = loaded.length;
+    for (let round = 0; round < 4 && !source.done && loaded.length - before < 10; round++) {
+      loaded = loaded.concat((await source.next()).filter(filter));
+    }
+  };
+  await more();
+  const list = el('div');
+  const draw = async () => list.replaceChildren(...await postList(loaded, sort));
+  await draw();
+  const button = btn('load more', async () => {
+    button.disabled = true;
+    try {
+      await more();
+      await draw();
+      fillAds();
+    } finally {
+      button.disabled = false;
+      button.hidden = source.done;
+    }
+  });
+  button.className = 'load-more';
+  button.hidden = source.done;
+  return loaded.length || !source.done ? [list, button] : [];
+}
+
+async function feedFilter(subs) {
   const scope = document.body.dataset.scope;
-  const posts = visible(await docsOf(postsRef), subs);
-  if (scope === 'all') return posts;
-  if (scope === 'popular') return posts.filter(x => score(x) > 1);
-  if (scope === 'users') return posts.filter(x => !x.sub);
+  const open = x => visible([x], subs).length > 0;
+  if (scope === 'all') return open;
+  if (scope === 'popular') return x => open(x) && score(x) > 1;
+  if (scope === 'users') return x => open(x) && !x.sub;
   const uid = me()?.uid;
   if (scope === 'home') {
     const followed = uid ? (await load(uid))?.subs || [] : [];
-    return followed.length ? posts.filter(x => followed.includes(x.sub) || x.uid === uid) : posts;
+    return followed.length ? x => open(x) && (followed.includes(x.sub) || x.uid === uid) : open;
   }
-  if (!uid) return [];
-  if (scope === 'mod') return posts.filter(x => subs.some(k => k.name === x.sub && k.ownerUid === uid));
+  if (!uid) return () => false;
+  if (scope === 'mod') return x => open(x) && subs.some(k => k.name === x.sub && (k.ownerUid === uid || k.mods?.includes(uid)));
   if (scope === 'following') {
     const ids = (await rels('from', uid, 'follow')).map(x => x.to);
-    return posts.filter(x => ids.includes(x.uid));
+    return x => open(x) && ids.includes(x.uid);
   }
   const [a, b] = await Promise.all([rels('from', uid, 'friend'), rels('to', uid, 'friend')]);
   const ids = [...a.map(x => x.to), ...b.map(x => x.from)];
-  return posts.filter(x => ids.includes(x.uid));
+  return x => open(x) && ids.includes(x.uid);
 }
 
 async function subPage(name, subs) {
   const info = subs.find(k => k.name === name);
-  if (!info) return { nodes: [], side: [] };
+  if (!info || shadowed(info.ownerUid)) return { nodes: [], side: [] };
   lastSub = name;
   if (info.type === 'private' && info.ownerUid !== me()?.uid) return { nodes: [el('p', { textContent: 'this subkinetto is private' })], side: [] };
-  const cards = await postList(await docsOf(query(postsRef, where('sub', '==', name))), document.body.dataset.sort);
+  const cards = await pagedCards([where('sub', '==', name)], () => true);
   return { nodes: [info.banner && el('img', { src: info.banner, className: 'sub-banner', alt: '' }), ...(cards.length ? cards : [nothing()])].filter(Boolean), side: await subPanel(info) };
 }
 
@@ -1052,6 +1166,7 @@ async function renderFeed(route) {
   empty.style.display = 'none';
   try {
     await auth.authStateReady();
+    await statusReady;
     const data = me() ? (await load(me().uid)) || {} : {};
     mySaved = data.saved || [];
     myHidden = data.hidden || [];
@@ -1062,7 +1177,10 @@ async function renderFeed(route) {
       const subs = await allSubs();
       if (isPost) result = await postPage(head === 'post' ? route.split('/')[2] : head, subs);
       else if (head === 'k') result = await subPage(route.split('/')[2].toLowerCase(), subs);
-      else result = { nodes: await postList((await feedPosts(subs)).filter(x => !data.hidden?.includes(x.id)), document.body.dataset.sort) };
+      else {
+        const allowed = await feedFilter(subs);
+        result = { nodes: await pagedCards([], x => allowed(x) && !data.hidden?.includes(x.id)) };
+      }
     }
     if (mine !== feedTurn) return;
     feed.replaceChildren(...result.nodes);
@@ -1086,7 +1204,10 @@ $('searchForm').addEventListener('submit', event => {
 });
 
 let turn = 0;
+let stopMessages = [];
 async function render() {
+  stopMessages.forEach(stop => stop());
+  stopMessages = [];
   const route = document.body.dataset.route || '/hot';
   renderFeed(route);
   const isForm = /^\/(submit|subkinettos|about|admin|messages|notifications|ads)(\/|$)/.test(route);
@@ -1095,6 +1216,7 @@ async function render() {
   if (!view) return;
   try {
     await auth.authStateReady();
+    await statusReady;
     const nodes = isForm ? await formNodes(route) : view.id === 'kinettoUserView' ? await profile(route)
       : me() ? await prefs(route, (await load(me().uid)) || {})
       : [el('p', {}, link('/login', 'log in'), ' to see your preferences')];
@@ -1106,10 +1228,6 @@ async function render() {
 window.addEventListener('kroute', render);
 
 async function afterSignup(uid) {
-  try {
-    const country = (await (await fetch('https://ipapi.co/country_name/')).text()).trim();
-    if (country.length < 60) await setDoc(userRef(uid), { country }, { merge: true });
-  } catch (err) {}
   if (inviter && await load(inviter)) {
     await setDoc(userRef(uid), { invitedBy: inviter }, { merge: true });
     await relate('friend', inviter, uid);
@@ -1139,6 +1257,8 @@ setInterval(() => { if (me() && !document.hidden) updateDoc(userRef(me().uid), {
 
 const data_ = name => collection(db, 'artifacts', appId, 'public', 'data', name);
 const adminsRef = data_('admins'), statusRef = data_('status'), badgesRef = data_('badges'), noticesRef = data_('notices'), adsRef = data_('ads'), msgRef = data_('messages'), notifRef = data_('notifications');
+let statusLoaded;
+const statusReady = new Promise(done => { statusLoaded = done; setTimeout(done, 3000); });
 let admins = new Set(), statuses = {}, badges = {}, notices = [], stopNotifs = null, adList = null;
 const people = {};
 const isAdmin = () => Boolean(me() && (me().uid === OWNER || admins.has(me().uid)));
@@ -1149,7 +1269,7 @@ function nameTag(uid, username) {
   const person = people[uid] || {};
   const name = link('/u/' + username, username);
   name.style.color = person.nameColor || '';
-  return el('span', {}, name, ...(person.badges || []).filter(id => badges[id]).map(id => el('img', { src: badges[id].image, title: badges[id].name, alt: badges[id].name, className: 'badge' })));
+  return el('span', {}, name, statuses[uid]?.banned && el('span', { className: 'banned-tag', textContent: 'banned' }) || '', ...(person.badges || []).filter(id => badges[id]).map(id => el('img', { src: badges[id].image, title: badges[id].name, alt: badges[id].name, className: 'badge' })));
 }
 
 async function notify(to, text, route) {
@@ -1240,6 +1360,7 @@ async function adminPage() {
     !a.approved && btn('approve', async () => { await updateDoc(doc(adsRef, a.id), { approved: true }); adList = null; await render(); }),
     btn('delete', async () => { await deleteDoc(doc(adsRef, a.id)); adList = null; await render(); }));
   return [
+    await reportQueue(),
     box('manage a user', who, btn('open', manage), panel),
     box('new badge (square, 64 x 64 px; other shapes get cropped)', badgeName, badgeFile, btn('create', async () => {
       if (!badgeName.value.trim()) throw new Error('name the badge');
@@ -1275,30 +1396,76 @@ async function extraPage(route) {
     list.filter(n => !n.read).forEach(n => updateDoc(doc(notifRef, n.id), { read: true }).catch(console.error));
     return [el('h3', { textContent: 'notifications' }), ...(list.length ? list.map(n => el('div', { className: n.read ? 'comment' : 'comment unread' }, link(n.route, n.text), el('div', { className: 'meta', textContent: since(n.createdAt) + ' ago' }))) : [nothing()])];
   }
-  const all = [...await docsOf(query(msgRef, where('from', '==', uid))), ...await docsOf(query(msgRef, where('to', '==', uid)))].sort((a, b) => a.createdAt - b.createdAt);
+  return messagesPage(uid, arg);
+}
+
+async function messagesPage(uid, arg) {
   const other = arg ? await byName(decodeURIComponent(arg)) : null;
-  const to = input('text', '', 'username');
-  const ids = [...new Set(all.map(m => m.from === uid ? m.to : m.from))].filter(id => !shadowed(id));
-  await namesFor(ids.map(id => ({ uid: id })));
-  const side = box('messages', to, btn('open chat', () => window.kinettoApplyCleanRoute('/messages/' + encodeURIComponent(to.value.trim()))),
-    ...ids.filter(id => people[id]).map(id => link('/messages/' + people[id].username, people[id].username)));
-  if (!other) return [side, arg ? el('p', { textContent: 'user not found' }) : ''];
-  const thread = all.filter(m => [m.from, m.to].includes(other.uid) && !shadowed(m.from));
-  const text = input('text', '', 'say something');
-  return [side, el('h3', { textContent: 'chat with ' + other.username }),
-    ...thread.map(m => el('div', { className: 'comment' }, el('b', { textContent: (m.from === uid ? 'you' : other.username) + ': ' }), rich('span', m.text))),
-    el('div', {}, text, btn('send', async () => {
-      if (!text.value.trim() || other.uid === uid) return;
-      if ((await rels('from', other.uid, 'block')).some(r => r.to === uid)) throw new Error('you cannot message this user');
-      await addDoc(msgRef, { from: uid, to: other.uid, text: text.value.trim(), createdAt: Date.now() });
-      await notify(other.uid, 'sent you a message', '/messages/' + me().displayName);
-      await render();
-    }))];
+  const list = el('div', { className: 'dm-list' });
+  const thread = el('div', { className: 'dm-thread' });
+  const search = input('text', '', 'start a chat: username');
+  const open_ = () => search.value.trim() && window.kinettoApplyCleanRoute('/messages/' + encodeURIComponent(search.value.trim()));
+  search.onkeydown = event => { if (event.key === 'Enter') open_(); };
+  const sides = { from: [], to: [] };
+  const draw = async () => {
+    const all = [...sides.from, ...sides.to].filter(m => !shadowed(m.from)).sort((a, b) => a.createdAt - b.createdAt);
+    const latest = new Map();
+    all.forEach(m => latest.set(m.from === uid ? m.to : m.from, m));
+    const ids = [...latest.keys()].reverse();
+    await namesFor(ids.map(id => ({ uid: id })));
+    list.replaceChildren(el('div', { className: 'dm-new' }, search, btn('go', open_)), ...ids.filter(id => people[id]).map(id => {
+      const person = people[id];
+      const item = link('/messages/' + person.username, '');
+      item.className = 'dm-item' + (other?.uid === id ? ' on' : '');
+      item.append(person.avatar ? el('img', { src: person.avatar, alt: '' }) : el('span', { className: 'dm-face', textContent: person.username[0].toUpperCase() }),
+        el('span', { className: 'dm-peek' }, el('b', { textContent: person.username }), el('span', { textContent: latest.get(id).text })));
+      item.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); window.kinettoApplyCleanRoute('/messages/' + person.username); });
+      return item;
+    }));
+    if (other) {
+      const mine = all.filter(m => [m.from, m.to].includes(other.uid));
+      thread.replaceChildren(...(mine.length ? mine.map(m => el('div', { className: 'bubble' + (m.from === uid ? ' mine' : '') }, rich('div', m.text), el('small', { textContent: new Date(m.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) }))) : [el('p', { textContent: 'say hi' })]));
+      thread.scrollTop = thread.scrollHeight;
+    }
+  };
+  stopMessages = ['from', 'to'].map(side => onSnapshot(query(msgRef, where(side, '==', uid)), snap => { sides[side] = snap.docs.map(d => d.data()); draw(); }, console.error));
+  const text = input('text', '', 'write a message');
+  text.maxLength = 2000;
+  const send = async () => {
+    const value = text.value.trim();
+    if (!value || !other || other.uid === uid) return;
+    if ((await rels('from', other.uid, 'block')).some(r => r.to === uid)) throw new Error('you cannot message this user');
+    text.value = '';
+    try {
+      await addDoc(msgRef, { from: uid, to: other.uid, text: value, createdAt: Date.now() });
+    } catch (err) {
+      text.value = value;
+      throw err;
+    }
+    await notify(other.uid, 'sent you a message', '/messages/' + me().displayName);
+  };
+  const sendButton = btn('send', send);
+  text.onkeydown = event => { if (event.key === 'Enter') sendButton.click(); };
+  const pane = other
+    ? el('div', { className: 'dm-pane' }, el('div', { className: 'dm-head' }, link('/u/' + other.username, other.username)), thread, el('div', { className: 'dm-form' }, text, sendButton))
+    : el('div', { className: 'dm-pane dm-empty', textContent: arg ? 'user not found' : 'pick a chat or start a new one' });
+  return [el('div', { className: 'dm' }, list, pane)];
 }
 
 const listen = (target, use) => onSnapshot(target, snap => { use(snap.docs.map(d => ({ ...d.data(), id: d.id }))); }, console.error);
 listen(adminsRef, list => { admins = new Set(list.map(a => a.id)); adminLink(); });
-listen(statusRef, list => { statuses = Object.fromEntries(list.map(x => [x.id, x])); showStatus(); });
+let lastStatus = '';
+listen(statusRef, list => {
+  statuses = Object.fromEntries(list.map(x => [x.id, x]));
+  showStatus();
+  statusLoaded();
+  const next = list.filter(x => x.banned || x.shadow).map(x => `${x.id}:${x.banned}:${x.shadow}`).join();
+  if (next !== lastStatus) {
+    lastStatus = next;
+    startChat();
+    render();
+  }
+});
 listen(badgesRef, list => { badges = Object.fromEntries(list.map(b => [b.id, b])); });
 listen(noticesRef, list => { notices = list.sort((a, b) => b.createdAt - a.createdAt); showNotices(); });
 

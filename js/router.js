@@ -1,4 +1,11 @@
 (function() {
+  const agent = navigator.userAgent;
+  const small = Math.min(window.screen.width, window.screen.height) <= 600;
+  if (/iPhone|iPod|Android.*Mobile|Mobi/.test(agent) || (small && window.matchMedia('(pointer: coarse)').matches)) {
+    document.documentElement.classList.add('is-phone');
+  }
+})();
+(function() {
   const buttons = document.querySelectorAll('.tab-btn');
   const $ = function(id) { return document.getElementById(id); };
   const siteHeader = $('kinettoHeader');
