@@ -295,7 +295,7 @@ registerSubmitBtn.addEventListener('click', async () => {
     await afterSignup(cred.user.uid).catch(console.error);
     renderLoggedInHeader(username, 0);
     setStatus(regStatusMsg, 'registered! redirecting...', true);
-    window.kinettoApplyCleanRoute('/hot');
+    afterAuth();
   } catch (err) {
     setStatus(regStatusMsg, err?.message || 'could not register.');
   } finally {
@@ -331,7 +331,7 @@ loginSubmitBtn.addEventListener('click', async () => {
 
     await signInWithEmailAndPassword(auth, emailToUse, password);
     setStatus(loginStatusMsg, 'logged in!', true);
-    window.kinettoApplyCleanRoute('/hot');
+    afterAuth();
   } catch (err) {
     setStatus(loginStatusMsg, err?.message || 'could not log in.');
   } finally {
@@ -1334,11 +1334,27 @@ async function postList(posts, sort) {
   return sortPosts([...posts], sort).map(x => postCard(x, names[x.uid]));
 }
 
+const INTENT = 'kinetto_intent';
+function readIntent() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(INTENT));
+    return saved && Date.now() - saved.at < 900000 ? saved : null;
+  } catch (err) { return null; }
+}
+function captureIntent() {
+  const params = new URLSearchParams(location.search);
+  if (!/^\/submit(\/link)?\/?$/.test(location.pathname) || !params.get('url')) return;
+  const intent = { url: params.get('url').slice(0, 2000), title: (params.get('title') || '').slice(0, 300), sub: (params.get('sub') || '').replace(/^k\//, '').slice(0, 21), at: Date.now() };
+  try { sessionStorage.setItem(INTENT, JSON.stringify(intent)); } catch (err) {}
+  window.kinettoApplyCleanRoute('/submit/link');
+}
+const afterAuth = () => window.kinettoApplyCleanRoute(readIntent() ? '/submit/link' : '/hot');
+
 async function formNodes(route) {
   if (route.startsWith('/edits/')) return editsPage(route);
   if (/^\/(admin|messages|notifications|ads)(\/|$)/.test(route)) return extraPage(route);
   if (route === '/about') return [el('p', { textContent: "kinetto is a website where you can post things. that's pretty much about it." })];
-  if (!me()) return [el('p', {}, link('/login', 'log in'), ' first')];
+  if (!me()) return [el('p', {}, link('/login', 'log in'), ' or ', link('/register', 'register'), readIntent() && route === '/submit/link' ? ' to share this link' : ' first')];
   if (route === '/subkinettos/create') {
     const name = chunky(input('text'));
     const title = chunky(input('text'));
@@ -1396,6 +1412,12 @@ async function formNodes(route) {
     flair.replaceChildren(el('option', { value: '', textContent: info?.flairs?.length ? 'no flair' : info ? 'this subkinetto has no flairs yet' : 'type a subkinetto below to see its flairs' }), ...flairsOf(info?.flairs).map(f => el('option', { textContent: f.text })));
   };
   where_.oninput = () => showNote().catch(console.error);
+  const intent = route === '/submit/link' && readIntent();
+  if (intent) {
+    address.value = intent.url;
+    title.value = intent.title;
+    if (intent.sub) where_.value = intent.sub;
+  }
   showNote();
   const submit = btn('submit post', async () => {
     if (!title.value.trim()) throw new Error('add a title');
@@ -1420,6 +1442,7 @@ async function formNodes(route) {
       }
       const code = await newCode();
       await setDoc(doc(postsRef, code), post);
+      sessionStorage.removeItem(INTENT);
       mention(post.body, '/' + code).catch(console.error);
       window.kinettoApplyCleanRoute('/' + code);
     } finally { submit.disabled = false; }
@@ -2135,4 +2158,5 @@ function buildAncient() {
 }
 buildAncient();
 if (isAncient()) window.dispatchEvent(new Event('kroute'));
+captureIntent();
 window.kinettoReady = true;
