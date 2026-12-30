@@ -144,7 +144,7 @@
   });
 
   const path = window.location.pathname;
-  syncRouteView(/^\/(home|popular|all|mod|friends|following|users|search|new|rising|controversial|top|global-chat|prefs|u|k|submit|subkinettos|register|login|about|post|admin|messages|notifications|ads|edits)(\/|$)|^\/(?=[a-z]*\d)[a-z0-9]{7}$/.test(path) ? path : '/hot');
+  syncRouteView(/^\/(home|popular|all|mod|friends|following|users|search|new|rising|controversial|top|global-chat|prefs|u|k|submit|subkinettos|register|login|about|post|admin|messages|notifications|ads|edits|browse)(\/|$)|^\/(?=[a-z]*\d)[a-z0-9]{7}$/.test(path) ? path : '/hot');
   window.kinettoApplyCleanRoute = applyCleanRoute;
   window.addEventListener('popstate', function() {
     const current = window.location.pathname;

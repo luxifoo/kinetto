@@ -450,7 +450,10 @@ async function prefs(route, data) {
     const sub = el('div', { className: 'sub-tabs' }, link('/prefs/appearance', 'general'), link('/prefs/appearance/profile', 'profile'), link('/prefs/appearance/signature', 'signature'));
     if (route.endsWith('/signature')) return [sub, ...signatureEditor(data)];
     if (!route.endsWith('/profile')) {
-      return [sub, row('theme', 'more coming soon', el('select', {}, el('option', { textContent: 'kinetto kin' }))),
+      const theme = el('select', {}, el('option', { value: 'kin', textContent: 'kinetto kin' }), el('option', { value: 'ancient', textContent: 'ancient 💀' }));
+      theme.value = data.theme || 'kin';
+      theme.onchange = async () => { await save({ theme: theme.value }); setTheme(theme.value); };
+      return [sub, row('theme', 'more coming soon', theme),
         row('background image', 'replaces the page background', picker('bg'), btn('remove', async () => { await save({ bg: '' }); background(''); }))];
     }
     const font = el('select', {}, ...FONTS.map(f => el('option', { textContent: f })));
@@ -798,6 +801,7 @@ function shareMenu(x) {
 }
 
 function postCard(x, author) {
+  if (isAncient()) return ancientCard(x, author);
   const external = webUrl(x.link);
   const text = (x.pinned && document.body.dataset.route.startsWith('/k/') || x.profilePinned && document.body.dataset.route.startsWith('/u/') ? '' : '') + (x.spoiler ? '[spoiler] ' : '') + x.title;
   const title = external ? outside(external, { textContent: text }) : link(postUrl(x.id), text);
@@ -1216,7 +1220,17 @@ async function subPanel(info) {
   });
   join.className = joined ? 'leave-btn' : 'follow-btn';
   const tools = el('div');
-  const edit = () => tools.replaceChildren(modPanel(info));
+  const openKey = 'kinetto_modclosed_' + info.name;
+  const edit = () => {
+    if (tools.children.length) {
+      tools.replaceChildren();
+      sessionStorage.setItem(openKey, '1');
+    } else {
+      tools.replaceChildren(modPanel(info));
+      sessionStorage.removeItem(openKey);
+    }
+  };
+  if (isMod(info) && !sessionStorage.getItem(openKey)) tools.replaceChildren(modPanel(info));
   const bannerFile = input('file');
   bannerFile.onchange = async () => {
     try {
@@ -1476,6 +1490,7 @@ async function pagedCards(constraints, filter) {
     pageMemory.set(key, page);
     const slice = ordered.slice((page - 1) * size, page * size);
     const names = await namesFor(slice);
+    list.style.counterReset = `rank ${(page - 1) * size}`;
     list.replaceChildren(...slice.map(x => postCard(x, names[x.uid])));
     const numbers = [...new Set([1, page - 2, page - 1, page, page + 1, page + 2, total])].filter(n => n >= 1 && n <= total).sort((a, b) => a - b);
     const go = (label, n) => btn(label, async () => { await show(n); $('feed').scrollIntoView(); });
@@ -1505,6 +1520,7 @@ async function updateKarma(force) {
   }
   const slot = $('karmaCount');
   if (slot) slot.textContent = karmaTotal;
+  drawAncient();
 }
 
 const hex = (value, fallback) => /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
@@ -1631,7 +1647,7 @@ async function renderFeed(route) {
   $('sideExtra').replaceChildren();
   $('sideDefault').style.display = '';
   $('kinettoInfoBanner').style.display = ['home', ...SORTS].includes(head) ? '' : 'none';
-  if (!isPost && !['k', 'search', 'home', 'popular', 'all', 'mod', 'friends', 'following', 'users', ...SORTS].includes(head)) return;
+  if (!isPost && !['browse', 'k', 'search', 'home', 'popular', 'all', 'mod', 'friends', 'following', 'users', ...SORTS].includes(head)) return;
   const feed = $('feed');
   const empty = $('emptyPostsMsg');
   feed.replaceChildren();
@@ -1644,7 +1660,9 @@ async function renderFeed(route) {
     mySaved = data.saved || [];
     myHidden = data.hidden || [];
     let result;
-    if (head === 'search') {
+    if (head === 'browse') {
+      result = { nodes: await browsePage() };
+    } else if (head === 'search') {
       result = { nodes: await searchNodes(decodeURIComponent(route.slice(8))) };
     } else {
       const subs = await allSubs();
@@ -2003,4 +2021,118 @@ onAuthStateChanged(auth, user => {
   });
 });
 
+const isAncient = () => document.documentElement.classList.contains('theme-ancient');
+function ancientCard(x, author) {
+  const external = webUrl(x.link);
+  const text = (x.globalPinned || x.pinned ? '[pinned] ' : '') + (x.spoiler ? '[spoiler] ' : '') + x.title;
+  const title = external ? outside(external, { textContent: text }) : link(postUrl(x.id), text);
+  title.className = 'title';
+  const points = el('span');
+  const paint = () => { points.textContent = `${score(x)} point${score(x) === 1 ? '' : 's'} `; };
+  const arrows = voter(doc(postsRef, x.id), x, paint);
+  return el('div', { className: 'post old-post' }, arrows, el('div', {},
+    el('div', {}, title, ' ', flairTag(x), domainTag(x)),
+    el('div', { className: 'meta' }, points, `posted ${since(x.createdAt)} ago by `, nameTag(x.uid, author, x.sub), ' in ', x.sub ? link('/k/' + x.sub, x.sub) : 'self', ' ',
+      Object.assign(link(postUrl(x.id), `${x.commentCount || 0} comments`), { className: 'count' }))));
+}
+
+function setTheme(name) {
+  const ancient = name === 'ancient';
+  document.documentElement.classList.toggle('theme-ancient', ancient);
+  try { localStorage.setItem('kinetto_theme', ancient ? 'ancient' : 'kin'); } catch (err) {}
+  drawAncient();
+}
+
+function drawAncientHeader() {
+  const route = document.body.dataset.route || '/hot';
+  const head = route.split('/')[1];
+  const set = head === 'prefs' ? '.prefs-tab-bar' : head === 'u' ? '.profile-tab-bar' : head === 'k' ? '.entity-tab-bar' : '';
+  const tabs = set
+    ? [...document.querySelectorAll(set + ' .tab-btn')].map(b => [b.textContent, b.dataset.route, b.classList.contains('is-active')])
+    : ['hot', 'new', 'browse'].map(n => [n, '/' + n, head === n]);
+  $('oldTabs').replaceChildren(...tabs.map(([label, target, on]) => Object.assign(link(target, label), { className: 'old-tab' + (on ? ' on' : '') })));
+  $('oldTitle').textContent = head === 'u' || head === 'k' ? `${head}/${decodeURIComponent(route.split('/')[2])}` : '';
+}
+
+function drawAncientUser() {
+  const user = me();
+  const parts = user
+    ? [link('/u/' + user.displayName, user.displayName || 'you'), ` (${karmaTotal})`, link('/notifications', 'notifications'), link('/messages', 'messages'), link('/prefs', 'preferences')]
+    : [el('span', {}, 'want to join? ', link('/register', 'register'), ' in seconds')];
+  parts.push(link('/submit', 'submit'), link('/faq', 'help'), link('/blog', 'blog'), link('/global-chat', 'chat'));
+  if (isAdmin()) parts.push(link('/admin', 'admin'));
+  if (user) parts.push(btn('logout', async () => { await signOut(auth); window.kinettoApplyCleanRoute('/hot'); }));
+  const joined = [];
+  parts.forEach((part, i) => {
+    if (i) joined.push(user && i === 1 ? '' : ' | ');
+    joined.push(part);
+  });
+  $('oldUser').replaceChildren(...joined);
+  $('oldLogin').hidden = Boolean(user);
+}
+
+async function drawCommunities() {
+  const subs = (await allSubs()).filter(k => k.type !== 'private' && !shadowed(k.ownerUid)).sort(() => Math.random() - 0.5).slice(0, 8);
+  $('oldSubs').replaceChildren(...subs.map(k => link('/k/' + k.name, k.name)));
+}
+
+function drawAncient() {
+  if (!isAncient() || !$('oldTabs')) return;
+  drawAncientHeader();
+  drawAncientUser();
+}
+
+async function browsePage() {
+  const subs = (await allSubs()).filter(k => k.type !== 'private' && !shadowed(k.ownerUid)).sort((a, b) => a.name.localeCompare(b.name));
+  return [el('h3', {}, `browse subkinettos (${subs.length})`), link('/subkinettos/create', 'create your own subkinetto'),
+    ...subs.map(k => el('div', { className: 'browse-row' }, link('/k/' + k.name, 'k/' + k.name), el('span', { textContent: k.description || k.title || '' })))];
+}
+
+function buildAncient() {
+  const search = el('input', { type: 'text', ariaLabel: 'search kinetto' });
+  const form = el('form', { className: 'old-search' }, search, el('button', { type: 'submit', textContent: 'search' }));
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (search.value.trim()) window.kinettoApplyCleanRoute('/search/' + encodeURIComponent(search.value.trim()));
+  };
+  const logo = link('/hot', '');
+  logo.className = 'old-logo';
+  logo.append(el('img', { src: document.querySelector('.logo-img').src, alt: 'kinetto' }));
+  logo.onclick = event => { event.preventDefault(); event.stopPropagation(); window.kinettoApplyCleanRoute('/hot'); };
+  document.querySelector('.site-header').before(el('header', { id: 'ancientHeader' },
+    el('div', { id: 'oldUser' }),
+    el('div', { className: 'old-row' }, logo, el('div', { className: 'old-bar' }, el('nav', { id: 'oldTabs' }), el('b', { id: 'oldTitle' })), form)));
+
+  const name = el('input', { type: 'text', ariaLabel: 'username', autocomplete: 'username' });
+  const pass = el('input', { type: 'password', ariaLabel: 'password', autocomplete: 'current-password' });
+  const remember = el('input', { type: 'checkbox' });
+  const status = el('div', { className: 'old-status' });
+  const login = el('form', { id: 'oldLogin' }, el('div', { className: 'old-pair' }, name, pass),
+    el('div', { className: 'old-pair' }, el('label', {}, remember, ' remember me'), el('button', { type: 'submit', textContent: 'login' })), status);
+  login.onsubmit = event => {
+    event.preventDefault();
+    $('loginIdentifier').value = name.value;
+    $('loginPassword').value = pass.value;
+    $('rememberMeCheckbox').checked = remember.checked;
+    loginSubmitBtn.click();
+  };
+  new MutationObserver(() => { status.textContent = loginStatusMsg.textContent; }).observe(loginStatusMsg, { childList: true });
+  const column = document.querySelector('.sidebar-column');
+  column.prepend(login, el('div', { className: 'old-communities' }, el('b', { textContent: 'other communities' }), el('div', { id: 'oldSubs' })));
+
+  document.querySelector('.site-footer').append(el('div', { className: 'old-legal' }, 'use of this site constitutes acceptance of our ', link('/terms', 'user agreement'), ' and ', link('/privacy', 'privacy policy'), '. © 2026 kinetto'));
+  window.addEventListener('kroute', drawAncient);
+  onAuthStateChanged(auth, async user => {
+    drawAncient();
+    if (!user) return;
+    const data = await load(user.uid);
+    if (data?.theme) setTheme(data.theme);
+  });
+  let saved = 'kin';
+  try { saved = localStorage.getItem('kinetto_theme') || 'kin'; } catch (err) {}
+  setTheme(saved);
+  drawCommunities().catch(console.error);
+}
+buildAncient();
+if (isAncient()) window.dispatchEvent(new Event('kroute'));
 window.kinettoReady = true;

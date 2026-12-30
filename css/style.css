@@ -317,3 +317,48 @@ a.edited.logged { color: #1565c0; }
 .site-stats { width: 220px; flex-shrink: 0; font-size: 12px; line-height: 2; }
 .site-stats b { font-size: 18px; }
 html.is-phone .admin-cols { flex-direction: column; }
+#ancientHeader, #oldLogin, .old-communities, .old-legal { display: none; }
+#oldLogin[hidden] { display: none !important; }
+.browse-row { display: flex; gap: 12px; padding: 6px 0; border-bottom: 1px solid #eeeeee; font-size: 12px; }
+.theme-ancient .site-header, .theme-ancient .top-bar, .theme-ancient .search-box, .theme-ancient #sideDefault > .sidebar-action-btn, .theme-ancient #sideExtra > .sidebar-action-btn, .theme-ancient .subkinetto-notes, .theme-ancient #kinettoInfoBanner { display: none !important; }
+.theme-ancient #ancientHeader { display: block; flex-shrink: 0; padding: 2px 8px 0 4px; }
+#oldUser { text-align: right; font-size: 11px; color: #888888; min-height: 16px; }
+#oldUser a, #oldUser button, .theme-ancient .site-footer a { color: #336699; text-decoration: none; }
+#oldUser button { border: none; background: none; padding: 0; font-size: 11px; cursor: pointer; }
+.old-row { display: flex; align-items: flex-end; gap: 6px; }
+.old-logo { flex-shrink: 0; line-height: 0; }
+.old-logo img { height: 44px; width: auto; }
+.old-bar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; background: #d5efd6; height: 20px; margin-bottom: 2px; font-size: 13px; }
+#oldTabs { display: flex; gap: 2px; height: 100%; }
+.old-tab { display: flex; align-items: center; padding: 0 9px; background: #b9e2bb; color: #000000; text-decoration: none; white-space: nowrap; }
+.old-tab.on { background: #2e7d32; color: #ffffff; }
+.old-search { display: flex; gap: 4px; margin-bottom: 1px; }
+.old-search input { width: 175px; height: 20px; border: 1px solid #336699; }
+.old-search button { font-size: 12px; cursor: pointer; }
+.theme-ancient .page-main { padding: 4px 8px; }
+.theme-ancient #oldLogin:not([hidden]) { display: block; border: 1px solid #000000; padding: 7px; font-size: 11px; }
+.old-pair { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+.old-pair input[type="text"], .old-pair input[type="password"] { width: 50%; min-width: 0; height: 20px; border: 1px solid #336699; }
+.old-status { color: #b71c1c; }
+.theme-ancient .old-communities { display: block; border-left: 2px solid #cccccc; padding: 4px 8px; font-size: 13px; color: #888888; }
+#oldSubs { display: grid; grid-auto-flow: column; grid-template-rows: repeat(4, auto); grid-template-columns: 1fr 1fr; gap: 0 10px; margin-top: 4px; }
+#oldSubs a { color: #336699; text-decoration: none; overflow: hidden; text-overflow: ellipsis; }
+.theme-ancient .post.old-post { counter-increment: rank; border: none; padding: 1px 0; margin: 0 0 3px; gap: 5px; }
+.theme-ancient .post.old-post::before { content: counter(rank) "."; width: 28px; flex-shrink: 0; text-align: right; color: #aaaaaa; font-size: 16px; }
+.theme-ancient .old-post .votes { min-width: 16px; line-height: 1; gap: 2px; }
+.theme-ancient .old-post .votes span { display: none; }
+.theme-ancient .old-post .title { font-size: 16px; color: #0000cc; font-weight: 400; }
+.theme-ancient .old-post .title:visited { color: #551a8b; }
+.theme-ancient .old-post .meta { margin: 0; }
+.old-post .count { background: #eeeeee; color: #888888 !important; padding: 0 4px; font-weight: 700; text-decoration: none; }
+.theme-ancient .pages::before { content: "view more:"; color: #888888; font-size: 13px; }
+.theme-ancient .pages button { border: none; background: none; }
+.theme-ancient .pages button.on { color: #000000; }
+.theme-ancient .site-footer { padding: 30px 10px 16px; }
+.theme-ancient .footer-title, .theme-ancient .view-toggle + .footer-title { display: none; }
+.theme-ancient .footer-break { background: #999999; }
+.theme-ancient .old-legal { display: block; width: 100%; text-align: center; font-size: 11px; color: #888888; }
+html.is-phone.theme-ancient .old-row { flex-wrap: wrap; }
+html.is-phone.theme-ancient .old-bar { order: 3; flex: 0 0 100%; height: 30px; overflow-x: auto; }
+html.is-phone.theme-ancient .old-search { margin-left: auto; }
+html.is-phone .old-search input { width: 130px; height: 30px; }
