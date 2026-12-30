@@ -292,3 +292,28 @@ html.is-phone .site-footer { padding-bottom: 16px; }
 .signature { max-width: 600px; max-height: 160px; overflow: hidden; margin: 10px 0; overflow-wrap: anywhere; }
 .signature > * { margin: 0; }
 .line-report { border: none; background: none; padding: 0; color: #bbbbbb; font-size: 9px; cursor: pointer; }
+.pin-icon, .post img.pin-icon { display: inline-block; width: 16px; height: 16px; margin-right: 4px; vertical-align: middle; }
+.gear-icon { width: 11px; height: 11px; vertical-align: middle; }
+.arrow-icon, .post .link-card img.arrow-icon { display: inline; width: 16px; height: 16px; margin: 0; vertical-align: middle; }
+.link-about { display: block; margin: 4px 0; font-size: 12px; }
+.post video.thumb { width: 70px; height: 52px; object-fit: cover; }
+.md-bar { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 3px; }
+.md-bar button { border: 1px solid #999999; background: #f4f4f4; font-size: 11px; padding: 1px 7px; cursor: pointer; }
+.with-bar { width: 100%; }
+.chat-md, .chat-md p { display: inline; margin: 0; font-size: inherit; }
+.chat-box, .dm-thread, .chat-box .md, .dm-thread .md { color: var(--msg-color, #111111); }
+.text-color { font-size: 11px; display: flex; gap: 5px; align-items: center; margin-bottom: 4px; }
+.edited { color: #888888; }
+a.edited.logged { color: #1565c0; }
+.version { max-width: 800px; margin-top: 8px; }
+.flair-editor > div { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 4px; font-size: 11px; }
+.mod-panel { display: flex; flex-direction: column; gap: 4px; }
+.mod-panel > b { margin-top: 8px; }
+.user-row { display: flex; gap: 10px; align-items: center; max-width: 600px; padding: 8px 0; border-bottom: 1px solid #dddddd; }
+.user-row > div { flex: 1; min-width: 0; }
+.face { width: 34px; height: 34px; object-fit: cover; background: #336699; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.admin-cols { display: flex; gap: 24px; align-items: flex-start; }
+.admin-cols > div:first-child { flex: 1; min-width: 0; }
+.site-stats { width: 220px; flex-shrink: 0; font-size: 12px; line-height: 2; }
+.site-stats b { font-size: 18px; }
+html.is-phone .admin-cols { flex-direction: column; }

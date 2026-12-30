@@ -37,7 +37,7 @@
     });
   }
 
-  let scope = 'home';
+  let scope = 'all';
   let sort = 'hot';
 
   function syncRouteView(route) {
@@ -49,9 +49,12 @@
     const isPrefs = head === 'prefs';
     const isUser = head === 'u';
     const isEntity = isUser || head === 'k';
-    const isForm = ['submit', 'subkinettos', 'about', 'admin', 'messages', 'notifications', 'ads'].includes(head);
+    const isForm = ['submit', 'subkinettos', 'about', 'admin', 'messages', 'notifications', 'ads', 'edits'].includes(head);
     const isTitled = isRegister || isLogin || isForm;
-    if (['hot', 'new', 'rising', 'controversial', 'top'].includes(head)) sort = head;
+    if (['hot', 'new', 'rising', 'controversial', 'top'].includes(head)) {
+      sort = head;
+      if (scope === 'users') scope = 'all';
+    }
     if (['home', 'popular', 'all', 'mod', 'friends', 'following', 'users'].includes(head)) {
       scope = head;
       sort = 'hot';
@@ -81,7 +84,7 @@
     $('kinettoUserView').classList.toggle('is-active', isUser);
     $('kinettoFormView').classList.toggle('is-active', isForm);
     $('kinettoPrefsView').classList.toggle('is-active', isPrefs);
-    const titles = { register: 'REGISTER', login: 'LOGIN', prefs: 'PREFERENCES', submit: 'SUBMIT', subkinettos: 'CREATE', about: 'ABOUT', admin: 'ADMIN', messages: 'MESSAGES', notifications: 'NOTIFICATIONS', ads: 'ADS' };
+    const titles = { register: 'REGISTER', login: 'LOGIN', prefs: 'PREFERENCES', submit: 'SUBMIT', subkinettos: 'CREATE', about: 'ABOUT', admin: 'ADMIN', messages: 'MESSAGES', notifications: 'NOTIFICATIONS', ads: 'ADS', edits: 'EDIT HISTORY' };
     $('headerPageTitle').textContent = isEntity ? head + '/' + decodeURIComponent(parts[2]) : (titles[head] || '');
     let active = '/' + sort;
     if (isEntity) active = base + '/' + entitySort;
@@ -141,11 +144,11 @@
   });
 
   const path = window.location.pathname;
-  syncRouteView(/^\/(home|popular|all|mod|friends|following|users|search|new|rising|controversial|top|global-chat|prefs|u|k|submit|subkinettos|register|login|about|post|admin|messages|notifications|ads)(\/|$)|^\/(?=[a-z]*\d)[a-z0-9]{7}$/.test(path) ? path : '/home');
+  syncRouteView(/^\/(home|popular|all|mod|friends|following|users|search|new|rising|controversial|top|global-chat|prefs|u|k|submit|subkinettos|register|login|about|post|admin|messages|notifications|ads|edits)(\/|$)|^\/(?=[a-z]*\d)[a-z0-9]{7}$/.test(path) ? path : '/hot');
   window.kinettoApplyCleanRoute = applyCleanRoute;
   window.addEventListener('popstate', function() {
     const current = window.location.pathname;
-    syncRouteView(current === '/' ? '/home' : current);
+    syncRouteView(current === '/' ? '/hot' : current);
   });
 })();
 (function() {
