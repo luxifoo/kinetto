@@ -39,7 +39,7 @@ async function describe(type, id) {
     if (!post.spoiler && post.body) extra = post.body.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_~`#>]/g, '').replace(/\s+/g, ' ').trim();
     else if (!post.spoiler && post.link) extra = 'link to ' + post.link.replace(/^https?:\/\/(www\.)?/, '').split('/')[0];
     const short = extra.length > 140 ? extra.slice(0, 137).trimEnd() + '...' : extra;
-    return { title: post.title, description: short ? `${about}\n${short}` : about, image: post.isVideo || post.blur || post.spoiler ? null : post.media };
+    return { title: post.title, description: short ? `${about}\n${short}` : about, image: post.isVideo || post.mediaType === 'audio' || post.blur || post.spoiler ? null : post.media };
   }
   if (type === 'k') {
     const sub = await get('subkinettos', id.toLowerCase());

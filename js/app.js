@@ -461,6 +461,9 @@ async function prefs(route, data) {
     const color = input('color', data.fontColor || '#111111');
     const bio = el('textarea', { maxLength: 500, value: data.bio || '' });
     const bgColor = input('color', data.profileBgColor || '#ffffff');
+    const panel = input('color', data.panelColor || data.profileBgColor || '#ffffff');
+    const panelText = input('color', data.panelText || data.fontColor || '#111111');
+    const linkColor = input('color', data.linkColor || '#336699');
     const areas = FIELDS.map(f => [f, el('textarea', { maxLength: 300, value: data.details?.[f] || '' })]);
     const linkList = el('div');
     const addLink = value => {
@@ -471,19 +474,22 @@ async function prefs(route, data) {
       linkList.append(line);
     };
     (data.links?.length ? data.links : ['']).forEach(addLink);
-    const group = (title, names) => section(title, false, ...areas.filter(([f]) => names.includes(f)).map(([f, i]) => row(f, '', i)));
+    const group = (title, names) => section(title, false, ...areas.filter(([f]) => names.includes(f)).map(([f, i]) => row(f, '', withBar(i))));
     return [sub,
       section('pictures', true, row('profile picture', 'square, 400 x 400 px, up to 5MB', picker('avatar')), row('banner', '1500 x 180 px, wide and short, up to 5MB', picker('banner'))),
       section('background', false,
         row('background image', 'only shows on your profile page', picker('profileBg'), btn('remove image', async () => { await save({ profileBg: '' }); alert('removed'); })),
-        row('background color', 'shows when there is no image', bgColor)),
+        row('background color', 'shows when there is no image', bgColor),
+        row('panel color', 'the boxes on your profile', panel),
+        row('panel text color', '', panelText),
+        row('link color', '', linkColor)),
       section('text style', false, row('font', '', font), row('font color', '', color)),
-      section('about you', true, row('bio', 'up to 500 characters', bio), ...areas.slice(0, 4).map(([f, i]) => row(f, '', i))),
+      section('about you', true, row('bio', 'up to 500 characters, markdown and links work', withBar(bio)), ...areas.slice(0, 4).map(([f, i]) => row(f, '', withBar(i)))),
       group('favorites', FIELDS.slice(4)),
       section('links', false, linkList, btn('add link', () => addLink(''))),
       btn('save profile', async () => {
         const links = [...linkList.querySelectorAll('input')].map(i => i.value.trim()).filter(v => /^https?:\/\//.test(v));
-        await save({ bio: bio.value.trim(), profileBgColor: bgColor.value, font: font.value, fontColor: color.value, details: Object.fromEntries(areas.map(([f, i]) => [f, i.value.trim()])), links });
+        await save({ bio: bio.value.trim(), panelColor: panel.value, panelText: panelText.value, linkColor: linkColor.value, profileBgColor: bgColor.value, font: font.value, fontColor: color.value, details: Object.fromEntries(areas.map(([f, i]) => [f, i.value.trim()])), links });
         alert('saved');
       })];
   }
@@ -586,7 +592,8 @@ async function profile(route) {
     const arrows = voter(doc(commentsRef, c.id), c, paint);
     return el('div', { className: 'post profile-comment' }, arrows, el('div', {},
       el('div', { className: 'meta' }, `${p.username} commented on `, link(postUrl(c.postId), open.find(x => x.id === c.postId).title), points),
-      rich('div', c.text, 'post-body'),
+      markdown(c.text, 'post-body'),
+      c.media ? mediaNode(c, 'comment-media') : null,
       el('div', { className: 'actions' }, link(postUrl(c.postId), 'view thread'))));
   };
   const listFor = sort => {
@@ -621,8 +628,8 @@ async function profile(route) {
       el('small', { textContent: `kinettor for ${since(p.createdAt)} · last login ${date(p.lastLogin)} · ${Date.now() - p.lastSeen < 120000 ? 'online' : 'offline'}` }),
       el('div', { textContent: `${followers.filter(r => !shadowed(r.from)).length} followers · ${friends.length} friends` })),
     hidden && card('private', 'this profile is private'),
-    !hidden && p.bio && card('bio', rich('div', p.bio, 'bio')),
-    ...(hidden ? [] : FIELDS.filter(f => p.details?.[f]).map(f => card(f, rich('div', p.details[f], 'post-body')))),
+    !hidden && p.bio && card('bio', markdown(p.bio)),
+    ...(hidden ? [] : FIELDS.filter(f => p.details?.[f]).map(f => card(f, markdown(p.details[f])))),
     !hidden && p.links?.length > 0 && card('links', ...p.links.filter(u => /^https?:\/\//.test(u)).map(u => el('div', {}, el('a', { href: u, textContent: u, target: '_blank', rel: 'noopener noreferrer nofollow' })))),
     !mine && Object.assign(box('Connect with ' + p.username,
       btn('Send a message', need(async () => window.kinettoApplyCleanRoute('/messages/' + p.username))),
@@ -637,6 +644,13 @@ async function profile(route) {
   const page = el('div', { className: 'profile-page' }, p.banner && !hidden && el('img', { src: p.banner, className: 'banner', alt: '' }), el('div', { className: 'profile-cols' }, side, main));
   page.style.color = p.fontColor || '';
   page.style.backgroundColor = p.profileBgColor || '';
+  const panelColor = p.panelColor || (p.profileBgColor && p.profileBgColor !== '#ffffff' ? p.profileBgColor : '');
+  if (panelColor) {
+    page.classList.add('custom-panel');
+    page.style.setProperty('--panel', hexColor(panelColor, '#ffffff'));
+    page.style.setProperty('--panel-text', hexColor(p.panelText || p.fontColor, '#111111'));
+    page.style.setProperty('--panel-link', hexColor(p.linkColor, '#6ea8fe'));
+  }
   if (p.profileBg) page.style.backgroundImage = `url(${JSON.stringify(p.profileBg)})`;
   if (FONTS.includes(p.font)) {
     page.classList.add('custom-font');
@@ -808,7 +822,7 @@ function postCard(x, author) {
   title.className = 'title';
   if (x.pinned && document.body.dataset.route.startsWith('/k/') || x.profilePinned && document.body.dataset.route.startsWith('/u/') || x.globalPinned && ['all', 'home', 'popular'].includes(document.body.dataset.scope) && !/^\/(k|u|search|edits)\//.test(document.body.dataset.route)) title.prepend(el('img', { src: 'https://assets.scu.edu/images/icon/rosette.png', alt: 'pinned', title: 'pinned', className: 'pin-icon' }));
   const thumbClass = 'thumb' + (x.blur || x.spoiler ? ' blurred' : '');
-  const thumb = x.media && (x.isVideo
+  const thumb = x.media && mediaKind(x) !== 'audio' && (x.isVideo
     ? el('video', { src: x.media + '#t=0.1', className: thumbClass, muted: true, preload: 'metadata', playsInline: true })
     : el('img', { src: x.media, className: thumbClass, alt: '' }));
   return el('div', { className: 'post' }, voter(doc(postsRef, x.id), x), thumb,
@@ -816,12 +830,33 @@ function postCard(x, author) {
       el('div', { className: 'actions' }, link(postUrl(x.id), `${x.commentCount || 0} comments`), toggleBtn('saved', x.id, 'save', 'unsave'), shareMenu(x), report('post', x.id, postUrl(x.id)))));
 }
 
-function composer(label, start, onSave) {
+const UPLOAD_ICON = 'https://assets.scu.edu/images/icon/page_white_get.png';
+const mediaKind = x => x.mediaType || (x.isVideo ? 'video' : 'image');
+function mediaNode(x, className = '') {
+  const kind = mediaKind(x);
+  return el(kind === 'image' ? 'img' : kind, { src: x.media, controls: true, preload: 'metadata', alt: 'attachment', className });
+}
+async function uploadMedia(file) {
+  const kind = file.type.split('/')[0];
+  if (!['image', 'video', 'audio'].includes(kind) || file.size > 20e6) throw new Error('images, video or audio only, 20MB max');
+  const target = ref(storage, `users/${me().uid}/media/${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+  await uploadBytes(target, file, { cacheControl: 'public, max-age=31536000' });
+  return { media: await getDownloadURL(target), mediaType: kind, isVideo: kind === 'video' };
+}
+
+function composer(label, start, onSave, attach = false) {
   const text = el('textarea', { maxLength: 10000, value: start });
-  return el('div', { className: 'comment-box' }, mdBar(text), text, btn(label, async () => {
+  const file = attach && el('input', { type: 'file', accept: 'image/*,video/*,audio/*', title: 'attach an image, video or audio file' });
+  const send = btn(label, async () => {
     if (!me()) return window.kinettoApplyCleanRoute('/login');
-    if (text.value.trim()) await onSave(text.value.trim());
-  }));
+    const chosen = file && file.files[0];
+    if (!text.value.trim() && !chosen) return;
+    send.disabled = true;
+    try {
+      await onSave(text.value.trim(), chosen ? await uploadMedia(chosen) : {});
+    } finally { send.disabled = false; }
+  });
+  return el('div', { className: 'comment-box' }, mdBar(text), text, file, send);
 }
 
 function commentNode(c, all, names, post, info) {
@@ -836,14 +871,15 @@ function commentNode(c, all, names, post, info) {
   const node = el('div', { className: 'comment' }, arrows,
     el('div', { className: 'comment-main' },
       el('div', { className: 'meta' }, fold, ' ', nameTag(c.uid, c.deleted ? '' : names[c.uid], post.sub), points, ` · ${since(c.createdAt)} ago`, c.deleted ? null : editedTag(c, 'comment')),
-      rich('div', c.deleted ? '[deleted]' : c.text, 'post-body'),
+      markdown(c.deleted ? '[deleted]' : c.text, 'post-body'),
+      !c.deleted && c.media ? mediaNode(c, 'comment-media') : null,
       el('div', { className: 'actions' },
-        !c.deleted && btn('reply', () => slot.replaceChildren(composer('reply', '', text => addComment(post, c.id, text)))),
+        !c.deleted && btn('reply', () => slot.replaceChildren(composer('reply', '', (text, media) => addComment(post, c.id, text, media), true))),
         !c.deleted && !mine && report('comment', c.id, postUrl(post.id)),
         !c.deleted && (mine || isAdmin()) && btn('edit', () => slot.replaceChildren(composer('save edit', c.text, async text => { if (text !== c.text) await saveEdit(doc(commentsRef, c.id), c, { text }); await render(); }))),
         !c.deleted && (mine || isMod(info)) && btn('delete', async () => {
           if (!confirm('delete this comment?')) return;
-          await updateDoc(doc(commentsRef, c.id), { text: '', deleted: true, history: [] });
+          await updateDoc(doc(commentsRef, c.id), { text: '', media: '', deleted: true, history: [] });
           await render();
         })),
       slot, ...replies));
@@ -851,9 +887,9 @@ function commentNode(c, all, names, post, info) {
   return node;
 }
 
-async function addComment(post, parent, text) {
+async function addComment(post, parent, text, media = {}) {
   if (await bannedFrom(post.sub)) throw new Error('you are banned from k/' + post.sub);
-  await addDoc(commentsRef, { postId: post.id, parent, uid: me().uid, text, createdAt: Date.now(), up: [me().uid], down: [] });
+  await addDoc(commentsRef, { postId: post.id, parent, uid: me().uid, text, ...media, createdAt: Date.now(), up: [me().uid], down: [] });
   if (!statuses[me().uid]?.shadow) await updateDoc(doc(postsRef, post.id), { commentCount: increment(1) });
   const target = parent ? (await getDoc(doc(commentsRef, parent))).data()?.uid : post.uid;
   mention(text, postUrl(post.id)).catch(console.error);
@@ -962,7 +998,7 @@ async function crosspost(x) {
     if (info.banned?.includes(me().uid)) throw new Error('you are banned from k/' + id);
   }
   const code = await newCode();
-  await setDoc(doc(postsRef, code), { sub: id, title: x.title, body: x.body || '', link: x.link || '', media: x.media || '', isVideo: Boolean(x.isVideo), spoiler: Boolean(x.spoiler), blur: Boolean(x.blur), crosspost: x.crosspost || x.id, uid: me().uid, createdAt: Date.now(), up: [me().uid], down: [] });
+  await setDoc(doc(postsRef, code), { sub: id, title: x.title, body: x.body || '', link: x.link || '', media: x.media || '', isVideo: Boolean(x.isVideo), mediaType: x.media ? mediaKind(x) : '', spoiler: Boolean(x.spoiler), blur: Boolean(x.blur), crosspost: x.crosspost || x.id, uid: me().uid, createdAt: Date.now(), up: [me().uid], down: [] });
   window.kinettoApplyCleanRoute('/' + code);
 }
 
@@ -983,7 +1019,7 @@ async function mention(text, route) {
 
 function subStyle(info) {
   document.getElementById('subStyle')?.remove();
-  if (!info?.css || sessionStorage.getItem('kinetto_nostyle')) return;
+  if (!info?.css || isAncient() || sessionStorage.getItem('kinetto_nostyle')) return;
   const safe = info.css.slice(0, 20000).replace(/\\|<|@import[^;]*;?|@font-face|url\s*\(|image-set\s*\(|expression\s*\(/gi, '');
   document.head.append(el('style', { id: 'subStyle', textContent: safe }));
 }
@@ -1272,12 +1308,12 @@ async function postPage(id, subs) {
   const slot = el('div');
   const body = x.body && markdown(x.body);
   if (body && x.spoiler) reveal(body, 'spoiler');
-  const media = x.media && el(x.isVideo ? 'video' : 'img', { src: x.media, controls: true, alt: '' });
+  const media = x.media && mediaNode(x);
   if (media && (x.blur || x.spoiler)) reveal(media, 'blurred');
   const viewer = me() ? (await load(me().uid)) || {} : {};
   const signature = !viewer.hideSignatures && signatureNode((await load(x.uid))?.signature);
   const flag = (key, label) => btn(x[key] ? 'un' + label : label, async () => { await updateDoc(doc(postsRef, id), { [key]: !x[key] }); await render(); });
-  const box_ = composer('comment', '', text => addComment(x, '', text));
+  const box_ = composer('comment', '', (text, media) => addComment(x, '', text, media), true);
   const article = el('div', { className: 'post' }, voter(doc(postsRef, id), x), el('div', {},
     rich('b', (x.spoiler ? '[spoiler] ' : '') + x.title, 'title'), flairTag(x), domainTag(x), byline(x, names[x.uid]), webUrl(x.link) && linkPreview(webUrl(x.link)), body, media, signature,
     el('div', { className: 'actions' },
@@ -1386,7 +1422,7 @@ async function formNodes(route) {
   const title = chunky(input('text'));
   title.maxLength = 300;
   const body = chunky(el('textarea', { maxLength: 10000 }));
-  const file = chunky(el('input', { type: 'file', accept: 'image/*,video/*' }));
+  const file = chunky(el('input', { type: 'file', accept: 'image/*,video/*,audio/*' }));
   const where_ = chunky(input('text', lastSub, 'leave empty to post on your profile'));
   const address = chunky(input('url', '', 'https://'));
   const textBox = tall('text', 'use the buttons or type markdown', withBar(body));
@@ -1429,7 +1465,7 @@ async function formNodes(route) {
       if (info.banned?.includes(me().uid)) throw new Error('you are banned from k/' + id);
     }
     const chosen = file.files[0];
-    if (chosen && (!/^(image|video)\//.test(chosen.type) || chosen.size > 20e6)) throw new Error('images or video only, 20MB max');
+    if (chosen && (!/^(image|video|audio)\//.test(chosen.type) || chosen.size > 20e6)) throw new Error('images, video or audio only, 20MB max');
     if (kind === 'link' && !webUrl(address.value.trim())) throw new Error('add a link starting with https://');
     submit.disabled = true;
     try {
@@ -1439,6 +1475,7 @@ async function formNodes(route) {
         await uploadBytes(target, chosen, { cacheControl: 'public, max-age=31536000' });
         post.media = await getDownloadURL(target);
         post.isVideo = chosen.type.startsWith('video/');
+        post.mediaType = chosen.type.split('/')[0];
       }
       const code = await newCode();
       await setDoc(doc(postsRef, code), post);
@@ -1453,7 +1490,7 @@ async function formNodes(route) {
     textBox,
     linkBox,
     flairBox,
-    tall('image or video', '20MB max', file),
+    tall('image, video or audio', '20MB max', file),
     tall('where to post', 'type a subkinetto name', where_, note),
     submit)];
 }
@@ -1808,7 +1845,7 @@ function showStatus() {
 
 function showNotices() {
   $('notices').replaceChildren(...notices.map(n => {
-    const node = rich('div', n.text, 'notice');
+    const node = markdown(n.text, 'md notice');
     node.style.background = n.color;
     return node;
   }));
@@ -2001,7 +2038,7 @@ async function messagesPage(uid, arg) {
   const sendButton = btn('send', send);
   text.onkeydown = event => { if (event.key === 'Enter') sendButton.click(); };
   const pane = other
-    ? el('div', { className: 'dm-pane' }, el('div', { className: 'dm-head' }, link('/u/' + other.username, other.username)), thread, el('div', { className: 'dm-form' }, el('label', { className: 'attach', title: 'add image or video' }, '📎', file), text, sendButton))
+    ? el('div', { className: 'dm-pane' }, el('div', { className: 'dm-head' }, link('/u/' + other.username, other.username)), thread, el('div', { className: 'dm-form' }, el('label', { className: 'attach', title: 'add image or video' }, el('img', { src: UPLOAD_ICON, alt: 'attach' }), file), text, sendButton))
     : el('div', { className: 'dm-pane dm-empty', textContent: arg ? 'user not found' : 'pick a chat or start a new one' });
   return [textColorPicker(), other && mdBar(text), el('div', { className: 'dm' }, list, pane)].filter(Boolean);
 }
@@ -2061,6 +2098,9 @@ function ancientCard(x, author) {
 
 function setTheme(name) {
   const ancient = name === 'ancient';
+  const changed = ancient !== isAncient();
+  if (ancient) document.getElementById('subStyle')?.remove();
+  if (changed) setTimeout(() => render(), 0);
   document.documentElement.classList.toggle('theme-ancient', ancient);
   try { localStorage.setItem('kinetto_theme', ancient ? 'ancient' : 'kin'); } catch (err) {}
   drawAncient();
@@ -2107,7 +2147,9 @@ function drawAncient() {
 
 async function browsePage() {
   const subs = (await allSubs()).filter(k => k.type !== 'private' && !shadowed(k.ownerUid)).sort((a, b) => a.name.localeCompare(b.name));
-  return [el('h3', {}, `browse subkinettos (${subs.length})`), link('/subkinettos/create', 'create your own subkinetto'),
+  const places = [['users', '/users'], ['popular', '/popular'], ['all', '/all'], ['home', '/home'], ['friends', '/friends'], ['following', '/following'], ['mod', '/mod'], ['global chat', '/global-chat'], ['messages', '/messages'], ['notifications', '/notifications'], ['preferences', '/prefs'], ['submit a link', '/submit/link'], ['submit a text post', '/submit'], ['create a subkinetto', '/subkinettos/create'], ['submit an ad', '/ads/submit'], ['about', '/about'], ['rules', '/rules'], ...(isAdmin() ? [['admin panel', '/admin']] : [])];
+  return [el('h3', { textContent: 'go to' }), el('div', { className: 'browse-links' }, ...places.map(([label, route]) => link(route, label))),
+    el('h3', {}, `browse subkinettos (${subs.length})`), link('/subkinettos/create', 'create your own subkinetto'),
     ...subs.map(k => el('div', { className: 'browse-row' }, link('/k/' + k.name, 'k/' + k.name), el('span', { textContent: k.description || k.title || '' })))];
 }
 
