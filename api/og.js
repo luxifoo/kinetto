@@ -31,6 +31,7 @@ async function describe(type, id) {
     const sub = post.sub ? await get('subkinettos', post.sub) : null;
     if (sub?.type === 'private') return null;
     const author = await get('users', post.uid);
+    if (post.nsfw || post.blur || sub?.nsfw || author?.nsfw) return { title: 'NSFW post on kinetto', description: 'this post is marked NSFW (18+)' };
     const where = post.sub ? `k/${post.sub}` : 'their profile';
     const points = (post.up?.values?.length || 0) - (post.down?.values?.length || 0);
     const comments = Number(post.commentCount || 0);
@@ -44,11 +45,13 @@ async function describe(type, id) {
   if (type === 'k') {
     const sub = await get('subkinettos', id.toLowerCase());
     if (!sub || sub.type === 'private') return null;
+    if (sub.nsfw) return { title: `k/${sub.name} (NSFW)`, description: 'an 18+ subkinetto' };
     return { title: `k/${sub.name}: ${sub.title || sub.name}`, description: sub.description || `the k/${sub.name} subkinetto`, image: sub.banner };
   }
   const user = await findUser(id);
   if (!user || await hidden(user.uid)) return null;
   const name = `${user.displayName || user.username} (u/${user.username})`;
+  if (user.nsfw) return { title: `u/${user.username} (NSFW)`, description: 'an 18+ profile' };
   if (user.isPrivate) return { title: name, description: 'a private profile on kinetto' };
   return { title: name, description: user.bio || `u/${user.username} is a kinettor`, image: user.avatar };
 }

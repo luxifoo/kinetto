@@ -444,7 +444,7 @@ async function prefs(route, data) {
       c.onchange = () => save({ [key]: c.checked });
       return row(label, sub, el('label', {}, c, ' ' + text));
     };
-    return [toggle('isPrivate', 'private profile', 'profiles are public by default', 'make my profile private'), toggle('editLogs', 'edit logs', 'on by default', 'keep edit logs on my posts')];
+    return [toggle('isPrivate', 'private profile', 'profiles are public by default', 'make my profile private'), toggle('editLogs', 'edit logs', 'on by default', 'keep edit logs on my posts'), toggle('nsfw', 'NSFW profile', 'visitors are asked if they are sure', 'mark my profile NSFW'), toggle('showNsfw', 'NSFW posts', 'off by default', 'do not blur NSFW pictures')];
   }
   if (tab === 'appearance') {
     const sub = el('div', { className: 'sub-tabs' }, link('/prefs/appearance', 'general'), link('/prefs/appearance/profile', 'profile'), link('/prefs/appearance/signature', 'signature'));
@@ -464,6 +464,7 @@ async function prefs(route, data) {
     const panel = input('color', data.panelColor || data.profileBgColor || '#ffffff');
     const panelText = input('color', data.panelText || data.fontColor || '#111111');
     const linkColor = input('color', data.linkColor || '#336699');
+    const panelCustom = Object.assign(input('checkbox'), { checked: data.panelCustom === true });
     const areas = FIELDS.map(f => [f, el('textarea', { maxLength: 300, value: data.details?.[f] || '' })]);
     const linkList = el('div');
     const addLink = value => {
@@ -474,22 +475,23 @@ async function prefs(route, data) {
       linkList.append(line);
     };
     (data.links?.length ? data.links : ['']).forEach(addLink);
-    const group = (title, names) => section(title, false, ...areas.filter(([f]) => names.includes(f)).map(([f, i]) => row(f, '', withBar(i))));
+    const group = (title, names) => section(title, false, ...areas.filter(([f]) => names.includes(f)).map(([f, i]) => row(f, '', i)));
     return [sub,
       section('pictures', true, row('profile picture', 'square, 400 x 400 px, up to 5MB', picker('avatar')), row('banner', '1500 x 180 px, wide and short, up to 5MB', picker('banner'))),
       section('background', false,
         row('background image', 'only shows on your profile page', picker('profileBg'), btn('remove image', async () => { await save({ profileBg: '' }); alert('removed'); })),
         row('background color', 'shows when there is no image', bgColor),
+        row('custom box colors', 'off: your boxes follow the background color', panelCustom),
         row('panel color', 'the boxes on your profile', panel),
         row('panel text color', '', panelText),
         row('link color', '', linkColor)),
       section('text style', false, row('font', '', font), row('font color', '', color)),
-      section('about you', true, row('bio', 'up to 500 characters, markdown and links work', withBar(bio)), ...areas.slice(0, 4).map(([f, i]) => row(f, '', withBar(i)))),
+      section('about you', true, row('bio', 'up to 500 characters, markdown and links work', withBar(bio)), ...areas.slice(0, 4).map(([f, i]) => row(f, '', i))),
       group('favorites', FIELDS.slice(4)),
       section('links', false, linkList, btn('add link', () => addLink(''))),
       btn('save profile', async () => {
         const links = [...linkList.querySelectorAll('input')].map(i => i.value.trim()).filter(v => /^https?:\/\//.test(v));
-        await save({ bio: bio.value.trim(), panelColor: panel.value, panelText: panelText.value, linkColor: linkColor.value, profileBgColor: bgColor.value, font: font.value, fontColor: color.value, details: Object.fromEntries(areas.map(([f, i]) => [f, i.value.trim()])), links });
+        await save({ bio: bio.value.trim(), panelCustom: panelCustom.checked, panelColor: panel.value, panelText: panelText.value, linkColor: linkColor.value, profileBgColor: bgColor.value, font: font.value, fontColor: color.value, details: Object.fromEntries(areas.map(([f, i]) => [f, i.value.trim()])), links });
         alert('saved');
       })];
   }
@@ -566,6 +568,11 @@ async function profile(route) {
   if (p) people[p.uid] = p;
   if (!p || shadowed(p.uid)) return [el('p', { className: 'empty-posts-msg', textContent: 'there seems to be nothing here' })];
   const mine = me()?.uid === p.uid;
+  if (p.nsfw && !mine) {
+    myData = me() ? (await load(me().uid)) || {} : {};
+    const gate = nsfwGate('u_' + p.uid);
+    if (gate) return [gate];
+  }
   const [followers, a, b] = await Promise.all([rels('to', p.uid, 'follow'), rels('from', p.uid, 'friend'), rels('to', p.uid, 'friend')]);
   const friends = [...a.map(r => r.to), ...b.map(r => r.from)].filter(id => !shadowed(id));
   const hidden = p.isPrivate && !mine && !friends.includes(me()?.uid);
@@ -629,7 +636,7 @@ async function profile(route) {
       el('div', { textContent: `${followers.filter(r => !shadowed(r.from)).length} followers · ${friends.length} friends` })),
     hidden && card('private', 'this profile is private'),
     !hidden && p.bio && card('bio', markdown(p.bio)),
-    ...(hidden ? [] : FIELDS.filter(f => p.details?.[f]).map(f => card(f, markdown(p.details[f])))),
+    ...(hidden ? [] : FIELDS.filter(f => p.details?.[f]).map(f => card(f, rich('div', p.details[f], 'post-body')))),
     !hidden && p.links?.length > 0 && card('links', ...p.links.filter(u => /^https?:\/\//.test(u)).map(u => el('div', {}, el('a', { href: u, textContent: u, target: '_blank', rel: 'noopener noreferrer nofollow' })))),
     !mine && Object.assign(box('Connect with ' + p.username,
       btn('Send a message', need(async () => window.kinettoApplyCleanRoute('/messages/' + p.username))),
@@ -644,13 +651,7 @@ async function profile(route) {
   const page = el('div', { className: 'profile-page' }, p.banner && !hidden && el('img', { src: p.banner, className: 'banner', alt: '' }), el('div', { className: 'profile-cols' }, side, main));
   page.style.color = p.fontColor || '';
   page.style.backgroundColor = p.profileBgColor || '';
-  const panelColor = p.panelColor || (p.profileBgColor && p.profileBgColor !== '#ffffff' ? p.profileBgColor : '');
-  if (panelColor) {
-    page.classList.add('custom-panel');
-    page.style.setProperty('--panel', hexColor(panelColor, '#ffffff'));
-    page.style.setProperty('--panel-text', hexColor(p.panelText || p.fontColor, '#111111'));
-    page.style.setProperty('--panel-link', hexColor(p.linkColor, '#6ea8fe'));
-  }
+  paintProfile(page, p);
   if (p.profileBg) page.style.backgroundImage = `url(${JSON.stringify(p.profileBg)})`;
   if (FONTS.includes(p.font)) {
     page.classList.add('custom-font');
@@ -814,6 +815,84 @@ function shareMenu(x) {
       btn('copy link', async () => { await navigator.clipboard.writeText(url); alert('link copied'); })));
 }
 
+const luminance = colour => {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+function paintProfile(page, p) {
+  const bg = hexColor(p.profileBgColor, '#ffffff');
+  const font = hexColor(p.fontColor, '#111111');
+  const custom = p.panelCustom === true;
+  if (!custom && bg === '#ffffff' && font === '#111111') return;
+  const panel = custom ? hexColor(p.panelColor, '#ffffff') : bg !== '#ffffff' ? bg : contrast(font, '#ffffff') < 3 ? '#1b1b1b' : '#ffffff';
+  const readable = colour => contrast(colour, panel) >= 3 ? colour : contrast('#ffffff', panel) > contrast('#111111', panel) ? '#ffffff' : '#111111';
+  const text = readable(custom ? hexColor(p.panelText, font) : font);
+  const wantedLink = hexColor(p.linkColor, '#336699');
+  page.classList.add('custom-panel');
+  page.style.setProperty('--panel', panel);
+  page.style.setProperty('--panel-text', text);
+  page.style.setProperty('--panel-link', contrast(wantedLink, panel) >= 3 ? wantedLink : luminance(panel) < 0.3 ? '#8ab4f8' : '#0b57d0');
+}
+
+const isNsfw = x => Boolean(x.nsfw || x.blur || subCache[x.sub]?.nsfw || people[x.uid]?.nsfw);
+const hideNsfw = x => isNsfw(x) && !myData.showNsfw;
+const nsfwTag = x => isNsfw(x) ? el('span', { className: 'nsfw-tag', textContent: 'NSFW' }) : null;
+function underAge() {
+  const born = myData.dob && new Date(myData.dob);
+  if (!born) return false;
+  const limit = new Date();
+  limit.setFullYear(limit.getFullYear() - 18);
+  return born > limit;
+}
+function nsfwGate(key) {
+  const back = btn('go back', () => window.kinettoApplyCleanRoute('/all'));
+  if (me() && underAge()) return el('div', { className: 'nsfw-gate' }, el('h2', { textContent: 'this is 18+ only' }), back);
+  if (sessionStorage.getItem('kinetto_nsfw_' + key)) return null;
+  return el('div', { className: 'nsfw-gate' }, el('h2', { textContent: 'are you sure?' }), el('p', { textContent: 'this is marked NSFW. only continue if you are 18 or older.' }),
+    btn('yes, I am 18 or older', async () => { sessionStorage.setItem('kinetto_nsfw_' + key, '1'); await render(); }), back);
+}
+
+function draftTools(fields) {
+  const key = 'kinetto_drafts_' + me().uid;
+  const store = () => {
+    try { return JSON.parse(localStorage.getItem(key)) || { current: null, saved: [] }; } catch (err) { return { current: null, saved: [] }; }
+  };
+  const write = data => { try { localStorage.setItem(key, JSON.stringify(data)); } catch (err) {} };
+  const read = () => Object.fromEntries(Object.entries(fields.inputs).map(([name, c]) => [name, c.type === 'checkbox' ? c.checked : c.value]));
+  const filled = draft => draft && (draft.title || draft.body || draft.url);
+  const fill = draft => {
+    Object.entries(fields.inputs).forEach(([name, c]) => {
+      if (c.type === 'checkbox') c.checked = Boolean(draft[name]);
+      else c.value = draft[name] || '';
+    });
+    fields.pick(draft.kind === 'link' ? 'link' : 'text');
+  };
+  const list = el('div', { className: 'drafts' });
+  const autosave = () => write({ ...store(), current: { ...read(), kind: fields.kind() } });
+  const draw = () => {
+    const { saved } = store();
+    list.replaceChildren(el('b', { textContent: `drafts (${saved.length})` }), ...saved.map((draft, i) => el('div', { className: 'suggest' }, el('span', { textContent: draft.title || '(no title)' }),
+      el('span', {}, btn('open', () => { fill(draft); autosave(); }), btn('delete', () => {
+        const data = store();
+        data.saved.splice(i, 1);
+        write(data);
+        draw();
+      })))));
+  };
+  const save = btn('save draft', () => {
+    const draft = { ...read(), kind: fields.kind() };
+    if (!filled(draft)) throw new Error('nothing to save yet');
+    const data = store();
+    data.saved = [draft, ...data.saved.filter(d => d.title !== draft.title)].slice(0, 20);
+    write(data);
+    draw();
+  });
+  Object.values(fields.inputs).forEach(c => c.addEventListener('input', autosave));
+  draw();
+  return { node: el('div', {}, save, list), restore: () => { const { current } = store(); if (filled(current)) fill(current); }, clear: () => write({ ...store(), current: null }) };
+}
+
 function postCard(x, author) {
   if (isAncient()) return ancientCard(x, author);
   const external = webUrl(x.link);
@@ -821,12 +900,12 @@ function postCard(x, author) {
   const title = external ? outside(external, { textContent: text }) : link(postUrl(x.id), text);
   title.className = 'title';
   if (x.pinned && document.body.dataset.route.startsWith('/k/') || x.profilePinned && document.body.dataset.route.startsWith('/u/') || x.globalPinned && ['all', 'home', 'popular'].includes(document.body.dataset.scope) && !/^\/(k|u|search|edits)\//.test(document.body.dataset.route)) title.prepend(el('img', { src: 'https://assets.scu.edu/images/icon/rosette.png', alt: 'pinned', title: 'pinned', className: 'pin-icon' }));
-  const thumbClass = 'thumb' + (x.blur || x.spoiler ? ' blurred' : '');
+  const thumbClass = 'thumb' + (hideNsfw(x) || x.spoiler ? ' blurred' : '');
   const thumb = x.media && mediaKind(x) !== 'audio' && (x.isVideo
     ? el('video', { src: x.media + '#t=0.1', className: thumbClass, muted: true, preload: 'metadata', playsInline: true })
     : el('img', { src: x.media, className: thumbClass, alt: '' }));
   return el('div', { className: 'post' }, voter(doc(postsRef, x.id), x), thumb,
-    el('div', {}, title, flairTag(x), domainTag(x), byline(x, author),
+    el('div', {}, title, nsfwTag(x), flairTag(x), domainTag(x), byline(x, author),
       el('div', { className: 'actions' }, link(postUrl(x.id), `${x.commentCount || 0} comments`), toggleBtn('saved', x.id, 'save', 'unsave'), shareMenu(x), report('post', x.id, postUrl(x.id)))));
 }
 
@@ -998,7 +1077,7 @@ async function crosspost(x) {
     if (info.banned?.includes(me().uid)) throw new Error('you are banned from k/' + id);
   }
   const code = await newCode();
-  await setDoc(doc(postsRef, code), { sub: id, title: x.title, body: x.body || '', link: x.link || '', media: x.media || '', isVideo: Boolean(x.isVideo), mediaType: x.media ? mediaKind(x) : '', spoiler: Boolean(x.spoiler), blur: Boolean(x.blur), crosspost: x.crosspost || x.id, uid: me().uid, createdAt: Date.now(), up: [me().uid], down: [] });
+  await setDoc(doc(postsRef, code), { sub: id, title: x.title, body: x.body || '', link: x.link || '', media: x.media || '', isVideo: Boolean(x.isVideo), nsfw: isNsfw(x), mediaType: x.media ? mediaKind(x) : '', spoiler: Boolean(x.spoiler), blur: Boolean(x.blur), crosspost: x.crosspost || x.id, uid: me().uid, createdAt: Date.now(), up: [me().uid], down: [] });
   window.kinettoApplyCleanRoute('/' + code);
 }
 
@@ -1109,6 +1188,7 @@ function modPanel(info) {
   const postFlairs = flairEditor(info.flairs);
   const userFlairs = flairEditor(info.userFlairs);
   const css = Object.assign(area(info.css, 20000), { className: 'css-editor' });
+  const nsfw = Object.assign(input('checkbox'), { checked: info.nsfw === true });
   const who = input('text', '', 'username to add as moderator');
   const mods = el('div');
   let modIds = [...(info.mods || [])];
@@ -1133,13 +1213,13 @@ function modPanel(info) {
       who.value = '';
       await drawMods();
     }),
-    el('b', { textContent: 'settings' }), 'title', title, 'description', about, 'sidebar', sidebar, 'submission text', submitText, 'rules (one per line)', rules, 'type', type,
+    el('b', { textContent: 'settings' }), 'title', title, 'description', about, 'sidebar', sidebar, 'submission text', submitText, 'rules (one per line)', rules, 'type', type, el('label', {}, nsfw, ' NSFW subkinetto (18+ warning before entering)'),
     el('b', { textContent: 'post flairs' }), postFlairs.node,
     el('b', { textContent: 'user flairs' }), userFlairs.node,
     'stylesheet (css, no url() or @import)', css,
     btn('save settings', async () => {
       sessionStorage.removeItem('kinetto_nostyle');
-      await updateDoc(doc(subsRef, info.name), { title: title.value.trim() || info.name, description: about.value.trim(), sidebar: sidebar.value.trim(), submitText: submitText.value.trim(), rules: rules.value.trim(), type: type.value, flairs: postFlairs.read(), userFlairs: userFlairs.read(), css: css.value });
+      await updateDoc(doc(subsRef, info.name), { title: title.value.trim() || info.name, description: about.value.trim(), sidebar: sidebar.value.trim(), submitText: submitText.value.trim(), rules: rules.value.trim(), type: type.value, flairs: postFlairs.read(), userFlairs: userFlairs.read(), css: css.value, nsfw: nsfw.checked });
       await render();
     }));
 }
@@ -1299,6 +1379,11 @@ async function postPage(id, subs) {
   const x = { ...snap.data(), id };
   const info = subs.find(k => k.name === x.sub);
   if (!visible([x], subs).length) return { nodes: [el('p', { textContent: 'this subkinetto is private' })], side: [] };
+  people[x.uid] ??= await load(x.uid);
+  if (me()?.uid !== x.uid && (info?.nsfw || x.nsfw || x.blur || people[x.uid]?.nsfw)) {
+    const gate = nsfwGate(info?.nsfw ? 'k_' + x.sub : people[x.uid]?.nsfw ? 'u_' + x.uid : 'p_' + id);
+    if (gate) return { nodes: [gate], side: [] };
+  }
   lastSub = x.sub;
   subStyle(info);
   const all = await docsOf(query(commentsRef, where('postId', '==', id)));
@@ -1309,13 +1394,15 @@ async function postPage(id, subs) {
   const body = x.body && markdown(x.body);
   if (body && x.spoiler) reveal(body, 'spoiler');
   const media = x.media && mediaNode(x);
-  if (media && (x.blur || x.spoiler)) reveal(media, 'blurred');
+  if (media && (hideNsfw(x) || x.spoiler)) reveal(media, 'blurred');
+  const preview = webUrl(x.link) && linkPreview(webUrl(x.link));
+  if (preview && hideNsfw(x)) reveal(preview, 'blurred');
   const viewer = me() ? (await load(me().uid)) || {} : {};
   const signature = !viewer.hideSignatures && signatureNode((await load(x.uid))?.signature);
   const flag = (key, label) => btn(x[key] ? 'un' + label : label, async () => { await updateDoc(doc(postsRef, id), { [key]: !x[key] }); await render(); });
   const box_ = composer('comment', '', (text, media) => addComment(x, '', text, media), true);
   const article = el('div', { className: 'post' }, voter(doc(postsRef, id), x), el('div', {},
-    rich('b', (x.spoiler ? '[spoiler] ' : '') + x.title, 'title'), flairTag(x), domainTag(x), byline(x, names[x.uid]), webUrl(x.link) && linkPreview(webUrl(x.link)), body, media, signature,
+    rich('b', (x.spoiler ? '[spoiler] ' : '') + x.title, 'title'), nsfwTag(x), flairTag(x), domainTag(x), byline(x, names[x.uid]), preview, body, media, signature,
     el('div', { className: 'actions' },
       btn('comment', () => box_.querySelector('textarea').focus()),
       (mine || isAdmin()) && btn('edit', () => slot.replaceChildren(composer('save edit', x.body || '', async text => { if (text !== x.body) await saveEdit(doc(postsRef, id), x, { body: text }); await render(); }))),
@@ -1345,7 +1432,7 @@ async function postPage(id, subs) {
         window.kinettoApplyCleanRoute('/home');
       }),
       power && flag('spoiler', 'spoiler'),
-      power && flag('blur', 'blur')),
+      power && btn(x.nsfw || x.blur ? 'unmark nsfw' : 'mark nsfw', async () => { await updateDoc(doc(postsRef, id), { nsfw: !(x.nsfw || x.blur), blur: false }); await render(); })),
     slot));
   const thread = el('div');
   const drawComments = () => thread.replaceChildren(...sortComments(all.filter(c => !c.parent && !shadowed(c.uid))).map(c => commentNode(c, all, names, x, info)));
@@ -1387,6 +1474,7 @@ function captureIntent() {
 const afterAuth = () => window.kinettoApplyCleanRoute(readIntent() ? '/submit/link' : '/hot');
 
 async function formNodes(route) {
+  myData = me() ? (await load(me().uid)) || {} : {};
   if (route.startsWith('/edits/')) return editsPage(route);
   if (/^\/(admin|messages|notifications|ads)(\/|$)/.test(route)) return extraPage(route);
   if (route === '/about') return [el('p', { textContent: "kinetto is a website where you can post things. that's pretty much about it." })];
@@ -1400,6 +1488,7 @@ async function formNodes(route) {
     const type = chunky(el('select', {}, el('option', { textContent: 'public' }), el('option', { textContent: 'private' })));
     const flairList = flairEditor([]);
     const userFlairList = flairEditor([]);
+    const nsfwBox = input('checkbox');
     return [el('div', { className: 'register-stack' },
       tall('name', '3 to 21 letters, numbers or _ (this is your k/name and it sticks)', name),
       tall('title', 'shown at the top of your subkinetto', title),
@@ -1409,11 +1498,12 @@ async function formNodes(route) {
       tall('type', 'private means only you can see and post for now', type),
       tall('post flairs', 'optional: tags people put on their posts', flairList.node),
       tall('user flairs', 'optional: tags people wear next to their name here', userFlairList.node),
+      tall('NSFW', 'people get an 18+ warning before entering', nsfwBox),
       btn('create', async () => {
         const id = name.value.trim().toLowerCase();
         if (!/^[a-z0-9_]{3,21}$/.test(id)) throw new Error('name needs 3 to 21 letters, numbers or _');
         if ((await getDoc(doc(subsRef, id))).exists()) throw new Error('that name is taken');
-        await setDoc(doc(subsRef, id), { name: id, title: title.value.trim() || id, description: about.value.trim(), sidebar: sidebar.value.trim(), submitText: rules.value.trim(), type: type.value, flairs: flairList.read(), userFlairs: userFlairList.read(), ownerUid: me().uid, createdAt: Date.now() });
+        await setDoc(doc(subsRef, id), { name: id, title: title.value.trim() || id, description: about.value.trim(), sidebar: sidebar.value.trim(), submitText: rules.value.trim(), type: type.value, flairs: flairList.read(), userFlairs: userFlairList.read(), nsfw: nsfwBox.checked, ownerUid: me().uid, createdAt: Date.now() });
         await save({ subs: arrayUnion(id) });
         await renderTopbar();
         window.kinettoApplyCleanRoute('/k/' + id);
@@ -1455,6 +1545,10 @@ async function formNodes(route) {
     if (intent.sub) where_.value = intent.sub;
   }
   showNote();
+  const nsfwPost = input('checkbox');
+  const drafts = draftTools({ inputs: { title, body, url: address, sub: where_, nsfw: nsfwPost }, kind: () => kind, pick });
+  if (!(route === '/submit/link' && readIntent())) drafts.restore();
+  showNote();
   const submit = btn('submit post', async () => {
     if (!title.value.trim()) throw new Error('add a title');
     const id = where_.value.trim().toLowerCase().replace(/^k\//, '');
@@ -1469,7 +1563,7 @@ async function formNodes(route) {
     if (kind === 'link' && !webUrl(address.value.trim())) throw new Error('add a link starting with https://');
     submit.disabled = true;
     try {
-      const post = { sub: id, title: title.value.trim(), body: kind === 'text' ? body.value.trim() : '', link: kind === 'link' ? webUrl(address.value.trim()).href : '', uid: me().uid, createdAt: Date.now(), up: [me().uid], down: [], flair: id ? flair.value : '' };
+      const post = { sub: id, title: title.value.trim(), body: kind === 'text' ? body.value.trim() : '', link: kind === 'link' ? webUrl(address.value.trim()).href : '', uid: me().uid, createdAt: Date.now(), up: [me().uid], down: [], flair: id ? flair.value : '', nsfw: nsfwPost.checked };
       if (chosen) {
         const target = ref(storage, `users/${me().uid}/posts/${Date.now()}`);
         await uploadBytes(target, chosen, { cacheControl: 'public, max-age=31536000' });
@@ -1480,6 +1574,7 @@ async function formNodes(route) {
       const code = await newCode();
       await setDoc(doc(postsRef, code), post);
       sessionStorage.removeItem(INTENT);
+      drafts.clear();
       mention(post.body, '/' + code).catch(console.error);
       window.kinettoApplyCleanRoute('/' + code);
     } finally { submit.disabled = false; }
@@ -1492,7 +1587,9 @@ async function formNodes(route) {
     flairBox,
     tall('image, video or audio', '20MB max', file),
     tall('where to post', 'type a subkinetto name', where_, note),
-    submit)];
+    el('label', {}, nsfwPost, ' mark as NSFW (18+)'),
+    submit,
+    drafts.node)];
 }
 
 let lastSub = '';
@@ -1692,6 +1789,10 @@ async function feedFilter(subs) {
 
 async function subPage(name, subs) {
   const info = subs.find(k => k.name === name);
+  if (info?.nsfw && info.ownerUid !== me()?.uid) {
+    const gate = nsfwGate('k_' + name);
+    if (gate) return { nodes: [gate], side: [] };
+  }
   subStyle(info);
   if (!info || shadowed(info.ownerUid)) return { nodes: [], side: [] };
   lastSub = name;
@@ -1847,6 +1948,7 @@ function showNotices() {
   $('notices').replaceChildren(...notices.map(n => {
     const node = markdown(n.text, 'md notice');
     node.style.background = n.color;
+    node.style.color = hexColor(n.textColor, '#222222');
     return node;
   }));
 }
@@ -1909,8 +2011,9 @@ async function adminPage() {
   };
   const badgeName = input('text', '', 'badge name');
   const badgeFile = input('file');
-  const text = input('text', '', 'notice text');
+  const text = el('textarea', { placeholder: 'notice text (markdown and links work)', maxLength: 1000 });
   const color = input('color', '#fff9c4');
+  const textColor = input('color', '#222222');
   const pending = await docsOf(query(adsRef, where('approved', '==', false)));
   const live = await docsOf(query(adsRef, where('approved', '==', true)));
   await namesFor([...pending, ...live]);
@@ -1931,8 +2034,14 @@ async function adminPage() {
       await addDoc(badgesRef, { name: badgeName.value.trim(), image: await storeImage(await squared(badgeFile.files[0]), 'badges') });
       alert('created');
     })),
-    box('site notices', text, color, btn('post notice', async () => { if (text.value.trim()) await addDoc(noticesRef, { text: text.value.trim(), color: color.value, createdAt: Date.now() }); text.value = ''; await render(); }),
-      ...notices.map(n => el('div', {}, n.text + ' ', btn('remove', async () => { await deleteDoc(doc(noticesRef, n.id)); await render(); })))),
+    box('site notices', withBar(text), el('label', {}, 'background ', color), el('label', {}, 'text color ', textColor), btn('post notice', async () => { if (text.value.trim()) await addDoc(noticesRef, { text: text.value.trim(), color: color.value, textColor: textColor.value, createdAt: Date.now() }); text.value = ''; await render(); }),
+      ...notices.map(n => {
+      const back = input('color', hexColor(n.color, '#fff9c4'));
+      const front = input('color', hexColor(n.textColor, '#222222'));
+      return el('div', { className: 'notice-row' }, el('div', { textContent: n.text }), el('label', {}, 'background ', back), el('label', {}, 'text ', front),
+        btn('save colors', async () => { await updateDoc(doc(noticesRef, n.id), { color: back.value, textColor: front.value }); await render(); }),
+        btn('remove', async () => { await deleteDoc(doc(noticesRef, n.id)); await render(); }));
+    })),
     box('ads waiting for approval', ...(pending.length ? pending.map(adRow) : ['none'])),
     box('live ads', ...(live.length ? live.map(adRow) : ['none']))
   ];
@@ -2091,7 +2200,7 @@ function ancientCard(x, author) {
   const paint = () => { points.textContent = `${score(x)} point${score(x) === 1 ? '' : 's'} `; };
   const arrows = voter(doc(postsRef, x.id), x, paint);
   return el('div', { className: 'post old-post' }, arrows, el('div', {},
-    el('div', {}, title, ' ', flairTag(x), domainTag(x)),
+    el('div', {}, title, ' ', nsfwTag(x), flairTag(x), domainTag(x)),
     el('div', { className: 'meta' }, points, `posted ${since(x.createdAt)} ago by `, nameTag(x.uid, author, x.sub), ' in ', x.sub ? link('/k/' + x.sub, x.sub) : 'self', ' ',
       Object.assign(link(postUrl(x.id), `${x.commentCount || 0} comments`), { className: 'count' }))));
 }
@@ -2201,4 +2310,10 @@ function buildAncient() {
 buildAncient();
 if (isAncient()) window.dispatchEvent(new Event('kroute'));
 captureIntent();
+const topBar = document.querySelector('.top-bar');
+topBar.addEventListener('wheel', event => {
+  if (topBar.scrollWidth <= topBar.clientWidth || Math.abs(event.deltaY) <= Math.abs(event.deltaX) || event.target.closest('.my-subs')) return;
+  event.preventDefault();
+  topBar.scrollLeft += event.deltaY;
+}, { passive: false });
 window.kinettoReady = true;
